@@ -28,6 +28,10 @@ class PolicyExtraction(BaseModel):
     insurer_name: str | None = Field(default=None, description="Insurance company name")
     policy_number: str | None = Field(default=None, description="Policy number")
     insured_name: str | None = Field(default=None, description="Insured company/employer name")
+    insured_address: str | None = Field(
+        default=None,
+        description="Address of the Insured / Place of employment from the Policy Schedule",
+    )
     period_from: str | None = Field(default=None, description="Policy start date in YYYY-MM-DD format")
     period_to: str | None = Field(default=None, description="Policy end date in YYYY-MM-DD format")
     employees_covered: int | None = Field(
@@ -61,6 +65,10 @@ class PolicyLLMExtraction(BaseModel):
     insurer_name: str | None = None
     policy_number: str | None = None
     insured_name: str | None = None
+    insured_address: str | None = Field(
+        default=None,
+        description="Address of the Insured / Place of employment from the Policy Schedule",
+    )
     period_from: str | None = Field(default=None, description="YYYY-MM-DD")
     period_to: str | None = Field(default=None, description="YYYY-MM-DD")
     employees_covered: int | None = Field(default=None, description="Total employees covered")
@@ -118,6 +126,10 @@ class CitedClause(BaseModel):
     clause: str
     page: int | None = None
     verified: bool = False
+    kind: Literal["policy_quote", "policy_schedule", "law"] = Field(
+        default="policy_quote",
+        description="Use 'law' for statutory sections, 'policy_schedule' for schedule items, 'policy_quote' for quoted exclusions/conditions",
+    )
 
 
 class RuleFlag(BaseModel):

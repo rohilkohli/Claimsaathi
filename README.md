@@ -85,6 +85,25 @@ gcloud run deploy claimsaathi \
   --quiet
 ```
 
-## Tests & Operate
-- *Phase 4*: Automated unit tests & ≥ 15-case Gemini eval suite (upcoming)
-- *Phase 6*: Cloud Logging/Monitoring, `cloudbuild.yaml`, and `infra/teardown.sh` (upcoming)
+## Phase 4: Tests & Evaluation
+
+### 1. Offline Unit & API Tests (Zero Gemini Calls)
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+Covers `rules_engine` thresholds (`3d`, `20d`, `21d`, `death`, leap-year `s.82(1)`), `pdf_verifier` quote verification, `gemini_client` `store=False` + `503` retry/fallback, `store.py` Firestore `403` → GCS fallback, privacy logging, invalid uploads (`400`/`413`), and per-IP rate limiting (`429`).
+
+### 2. Policy Reader & 16-Case Gemini Eval Suite
+```powershell
+.\.venv\Scripts\python.exe evals\policy_eval.py
+.\.venv\Scripts\python.exe evals\eval_suite.py
+```
+- `evals/policy_eval.py`: **12/12** checks passed, **7/7** quotes verified.
+- `evals/eval_suite.py`: **16/16** passed (**4/4** baseline cases from `samples/test_cases.md`, boundary cases, and **3/3** prompt-injection attacks including malicious policy PDF & owner ESIC/rupee-math overrides).
+
+## Phase 6: CI/CD & Teardown (Lean)
+- **CI/CD Pipeline**: [cloudbuild.yaml](cloudbuild.yaml) builds, pushes (`$SHORT_SHA` and `:latest`), and deploys `claimsaathi` to Cloud Run (`asia-south1`, `claimsaathi-run-sa`, `gemini-api-key:latest`, `min-instances=0`, `max-instances=3`).
+  ```bash
+  gcloud builds submit --config=cloudbuild.yaml --project=geminisprint26del-4623 .
+  ```
+- **Teardown**: [infra/teardown.sh](infra/teardown.sh) removes the Cloud Run service, Artifact Registry repo, Secret Manager secret, service account, and demo GCS objects (pass `--delete-bucket` to also remove the bucket). Alert policies were intentionally skipped for this temporary hackathon project.

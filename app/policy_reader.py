@@ -17,17 +17,18 @@ Extract the policy facts into the requested JSON schema accurately:
 1. insurer_name: Full name of the insurance company.
 2. policy_number: Exact policy number.
 3. insured_name: Name of the insured employer/company.
-4. period_from & period_to: Policy start and end dates normalized to YYYY-MM-DD.
-5. employees_covered: Total integer count of employees covered across all categories.
-6. employee_categories: List of every category row in the Schedule with count and estimated annual wages.
-7. extensions: List of opted extensions (include "Medical Expenses Extension" and "Occupational Disease Extension" or exact wording if present).
-8. exclusions: List EVERY exclusion item from the Exclusions section. For each exclusion:
+4. insured_address: Full address of the insured / place of employment from the Policy Schedule.
+5. period_from & period_to: Policy start and end dates normalized to YYYY-MM-DD.
+6. employees_covered: Total integer count of employees covered across all categories.
+7. employee_categories: List of every category row in the Schedule with count and estimated annual wages.
+8. extensions: List of opted extensions (include "Medical Expenses Extension" and "Occupational Disease Extension" or exact wording if present).
+9. exclusions: List EVERY exclusion item from the Exclusions section. For each exclusion:
    - label: item label such as "(a)", "(b)", etc.
    - quote: Copy the EXACT verbatim word-for-word sentence(s) from the page (preserve older statutory names like "Employee's Compensation Act, 1923" if written in the policy). Do NOT paraphrase or summarize in `quote`.
    - page: Exact 1-based page number from the `=== PAGE N ===` marker where that quote appears.
-9. claim_notice_days: Integer number of days within which accident/claim notice must be given to the insurer (null if no numeric day count is stated).
-10. claim_notice_clause: The exact verbatim claim notice clause with its 1-based page number.
-11. claim_contact: Claims desk email, phone, or contact info shown in the policy.
+10. claim_notice_days: Integer number of days within which accident/claim notice must be given to the insurer (null if no numeric day count is stated).
+11. claim_notice_clause: The exact verbatim claim notice clause with its 1-based page number.
+12. claim_contact: Claims desk email, phone, or contact info shown in the policy.
 
 If a field is missing from the policy, return null (or empty list). Never guess or invent clauses."""
 

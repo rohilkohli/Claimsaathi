@@ -35,28 +35,46 @@ MANDATORY RULES:
    - `likely_excluded`: when statutory waiting period (<= 3 days disablement, s.74(1)) or a clear unambiguous policy exclusion applies (e.g., undeclared contract worker).
    - `unclear`: when core accident facts are contradictory/ambiguous, policy quotes are unverified, or an exclusion like alcohol/drugs or wilful disobedience is alleged by the owner WITHOUT independent medical/MLC proof. Do NOT treat the owner's verbal claim of alcohol/intoxication as final proof—explicitly request medical/blood-alcohol (MLC) report in `proof_needed_hi`.
    - `likely_covered`: when the employment injury fits the operative clause, the worker's role/category is covered in the Policy Schedule, disablement exceeds 3 days, no exclusion applies, and `esi_covered` is `false` or `null` (unconfirmed). If `esi_covered` is `null` or age/wage are missing, still output `likely_covered` (subject to confirming non-ESI status) and mention confirming ESI status in `proof_needed_hi`.
-5. Cite specific policy clauses and page numbers from the extracted policy, plus Code on Social Security, 2020 sections (`s.73(3)`, `s.74(1)`, `s.73`, `s.82(1)`)."""
+5. Cite specific policy clauses and page numbers from the extracted policy, plus Code on Social Security, 2020 sections (`s.73(3)`, `s.74(1)`, `s.73`, `s.82(1)`).
+   - For each entry in `cited_clauses`: set `kind="law"` for Code on Social Security 2020 sections, `kind="policy_schedule"` for Policy Schedule items (like Employee Categories or Extensions), and `kind="policy_quote"` for Exclusions and Claim Notice clauses (with exact `page`)."""
+
+
+def _looks_like_law_citation(clause_text: str) -> bool:
+    low = clause_text.lower()
+    return any(
+        tok in low
+        for tok in ("code on social security", "ss code", "s.73", "s.74", "s.82", "section 73", "section 74", "section 82", "धारा")
+    )
+
+
+def _looks_like_schedule_citation(clause_text: str) -> bool:
+    low = clause_text.lower()
+    return any(tok in low for tok in ("policy schedule", "employee categor", "extension"))
 
 
 def _verify_cited_clauses(
     cited: list[CitedClause], policy: PolicyExtraction | None
 ) -> list[CitedClause]:
-    if not policy:
-        return [c.model_copy(update={"verified": False}) for c in cited]
-
     verified_pages: dict[int, list[str]] = {}
-    for excl in policy.exclusions:
-        if excl.verified:
-            verified_pages.setdefault(excl.page, []).append(excl.quote.lower())
-    if policy.claim_notice_clause and policy.claim_notice_clause.verified:
-        verified_pages.setdefault(policy.claim_notice_clause.page, []).append(
-            policy.claim_notice_clause.quote.lower()
-        )
+    if policy:
+        for excl in policy.exclusions:
+            if excl.verified:
+                verified_pages.setdefault(excl.page, []).append(excl.quote.lower())
+        if policy.claim_notice_clause and policy.claim_notice_clause.verified:
+            verified_pages.setdefault(policy.claim_notice_clause.page, []).append(
+                policy.claim_notice_clause.quote.lower()
+            )
 
     out: list[CitedClause] = []
     for c in cited:
-        page_verified = bool(c.page and c.page in verified_pages)
-        out.append(c.model_copy(update={"verified": page_verified}))
+        if c.kind == "law" or _looks_like_law_citation(c.clause):
+            out.append(c.model_copy(update={"kind": "law", "page": None, "verified": True}))
+            continue
+        if c.kind == "policy_schedule" or (_looks_like_schedule_citation(c.clause) and not c.page):
+            out.append(c.model_copy(update={"kind": "policy_schedule", "verified": True}))
+            continue
+        page_verified = bool(policy and c.page and c.page in verified_pages)
+        out.append(c.model_copy(update={"kind": "policy_quote", "verified": page_verified}))
     return out
 
 

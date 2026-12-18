@@ -1,0 +1,42 @@
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - -t
+      - asia-south1-docker.pkg.dev/$PROJECT_ID/claimsaathi/claimsaathi:$SHORT_SHA
+      - -t
+      - asia-south1-docker.pkg.dev/$PROJECT_ID/claimsaathi/claimsaathi:latest
+      - .
+
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - push
+      - --all-tags
+      - asia-south1-docker.pkg.dev/$PROJECT_ID/claimsaathi/claimsaathi
+
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - claimsaathi
+      - --image=asia-south1-docker.pkg.dev/$PROJECT_ID/claimsaathi/claimsaathi:$SHORT_SHA
+      - --region=asia-south1
+      - --service-account=claimsaathi-run-sa@$PROJECT_ID.iam.gserviceaccount.com
+      - --set-secrets=GEMINI_API_KEY=gemini-api-key:latest
+      - --set-env-vars=MODEL_FAST=gemini-4-hydrogen,MODEL_REASON=gemini-4-neon,MODEL_FALLBACK=gemini-3.8-flash,GOOGLE_CLOUD_PROJECT=$PROJECT_ID,BUCKET=geminisprint26del-4623-policies
+      - --min-instances=0
+      - --max-instances=3
+      - --memory=512Mi
+      - --cpu=1
+      - --timeout=120
+      - --port=8080
+      - --allow-unauthenticated
+      - --quiet
+
+images:
+  - asia-south1-docker.pkg.dev/$PROJECT_ID/claimsaathi/claimsaathi:$SHORT_SHA
+  - asia-south1-docker.pkg.dev/$PROJECT_ID/claimsaathi/claimsaathi:latest
+
+options:
+  logging: CLOUD_LOGGING_ONLY

@@ -319,6 +319,51 @@ button:disabled {
 .badge-warn { background: var(--warn-bg); color: var(--warn-ink); }
 .badge-danger { background: var(--danger-bg); color: var(--danger-ink); }
 .badge-esic { background: var(--esic-bg); color: var(--esic-ink); }
+.badge-law { background: #e0f2fe; color: #075985; }
+
+.deadline-alert-banner {
+  background: #dc2626;
+  color: #ffffff;
+  padding: 11px 14px;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 15px;
+  margin-bottom: 10px;
+}
+
+.followup-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.followup-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.followup-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.followup-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  font-size: 14px;
+  font-family: inherit;
+  background: #ffffff;
+}
+
+.followup-input:focus {
+  outline: 2px solid var(--primary);
+  border-color: var(--primary);
+}
 
 .alert {
   padding: 10px 12px;
@@ -357,15 +402,15 @@ button:disabled {
 }
 
 .letter-box {
-  background: #f8fafc;
+  background: #ffffff;
   border: 1px solid var(--border);
   border-radius: 8px;
-  padding: 12px;
+  padding: 16px;
   white-space: pre-wrap;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 12.5px;
-  line-height: 1.5;
-  overflow-x: auto;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.65;
+  overflow-wrap: break-word;
 }
 
 .tbf-mark {

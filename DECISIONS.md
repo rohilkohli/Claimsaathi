@@ -65,4 +65,13 @@ Executed against `geminisprint26del-4623` (`asia-south1`) using account `devstar
 
 - **Live Service**: `https://claimsaathi-578832617594.asia-south1.run.app` (revision `claimsaathi-00001-mgc`, `asia-south1`, `min-instances=0`, `max-instances=3`, SA `claimsaathi-run-sa@geminisprint26del-4623.iam.gserviceaccount.com`).
 - **Store Backend Used Live**: **GCS fallback (`gcs_json_fallback`)** — confirmed via Cloud Logging (`{"event": "store_fallback", "reason": "PermissionDenied", "store_backend": "gcs_json_fallback"}`) and GCS object `gs://geminisprint26del-4623-policies/cases/16956a8b-4d10-4980-8b9e-5081c10d5501.json`. Because `roles/datastore.user` could not be granted on the temporary event project in Phase 2, Firestore returned `PermissionDenied` and `CaseStore` automatically persisted cases in GCS (which has a 1-day delete lifecycle). If organisers later grant `roles/datastore.user` to `claimsaathi-run-sa`, Firestore will automatically take over on the next container instance.
-- **Health Path Note**: Google Frontend (GFE) intercepts `/healthz` at the edge with HTTP 404 before reaching Cloud Run; we will add a `/health` alias in Phase 4/6 for uptime checks alongside `/` (`200 OK`).
+- **Health Path Note**: Google Frontend (GFE) intercepts `/healthz` at the edge with HTTP 404 before reaching Cloud Run; added `@app.get("/health")` alongside `@app.get("/healthz")` in `app/main.py` and redeployed.
+- **Live-Test UI & Extraction Polish (`claimsaathi-00003-s7f`)**: Added `insured_address` extraction to `PolicyExtraction` + draft letter, formatted `intimation_letter_en` as a multi-paragraph business letter in normal body font, added `DD-MM-YYYY` UI date formatting + Hindi severity labels (`मामूली / गंभीर / मृत्यु / अस्पष्ट`), separated `CitedClause.kind` (`law` `"📘 कानून"`, `policy_schedule` `"✓ शेड्यूल"`, `policy_quote`), added per-question follow-up inputs with `"जवाब भेजें"`, and added the Step 3 nearest-deadline red banner.
+
+---
+
+## Phase 4 & Lean Phase 6 Results
+
+- **Offline Unit & API Tests (`tests/test_app.py`)**: **12/12 passed** (`python -m unittest discover -s tests -v`).
+- **Gemini Eval Suite (`evals/eval_suite.py`)**: **16/16 passed** in 1 single sequential run (**4/4** baseline cases, boundary cases `3d`/`4d`/`20d`/`21d`/`death`, and **3/3** prompt-injection cases).
+- **Lean Phase 6 Scope**: Added [cloudbuild.yaml](cloudbuild.yaml) and [infra/teardown.sh](infra/teardown.sh); alert policies skipped as requested for the temporary hackathon project.

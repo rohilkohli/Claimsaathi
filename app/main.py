@@ -77,6 +77,7 @@ def serve_index() -> FileResponse:
     return FileResponse(STATIC_DIR / "index.html")
 
 
+@app.get("/health")
 @app.get("/healthz")
 def healthz() -> JSONResponse:
     return JSONResponse(

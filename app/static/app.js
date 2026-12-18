@@ -14,6 +14,20 @@
       .replace(/'/g, "&#39;");
   }
 
+  function formatDateIN(val) {
+    if (!val) return "?";
+    const m = String(val).trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+    return String(val);
+  }
+
+  function formatSeverityHi(sev) {
+    if (sev === "minor") return "मामूली";
+    if (sev === "serious") return "गंभीर";
+    if (sev === "death") return "मृत्यु";
+    return "अस्पष्ट";
+  }
+
   function showError(msg) {
     const box = $("global-error");
     if (!msg) {
@@ -108,10 +122,11 @@
       <div class="kv-grid">
         <div class="kv"><span class="k">बीमा कंपनी (Insurer)</span>${esc(policy.insurer_name || "[to be filled]")}</div>
         <div class="kv"><span class="k">पॉलिसी नंबर</span>${esc(policy.policy_number || "[to be filled]")}</div>
-        <div class="kv"><span class="k">अवधि (Period)</span>${esc(policy.period_from || "?")} → ${esc(policy.period_to || "?")}</div>
+        <div class="kv"><span class="k">अवधि (Period)</span>${esc(formatDateIN(policy.period_from))} → ${esc(formatDateIN(policy.period_to))}</div>
         <div class="kv"><span class="k">कुल कर्मचारी</span>${esc(policy.employees_covered ?? "?")}</div>
       </div>
-      <div><strong>एक्सटेंशन:</strong> ${esc((policy.extensions || []).join(", ") || "None")}</div>
+      <div><strong>पता (Address):</strong> ${esc(policy.insured_address || "[to be filled]")}</div>
+      <div class="mt-sm"><strong>एक्सटेंशन:</strong> ${esc((policy.extensions || []).join(", ") || "None")}</div>
       <div class="mt-sm"><strong>क्लेम संपर्क:</strong> ${esc(policy.claim_contact || "[to be filled]")}</div>
       ${noticeHtml}
       <details class="mt-sm">
@@ -128,29 +143,70 @@
       el.classList.add("hidden");
       return;
     }
-    const qs = (intake.questions_hi || [])
-      .map((q) => `<li>${esc(q)}</li>`)
+    const questions = intake.questions_hi || [];
+    const qsHtml = questions
+      .map(
+        (q, idx) => `
+        <div class="followup-item">
+          <label class="followup-label" for="fq-${idx}">${esc(q)}</label>
+          <input
+            id="fq-${idx}"
+            class="followup-input"
+            type="text"
+            data-question="${esc(q)}"
+            placeholder="यहाँ छोटा जवाब लिखें…"
+          />
+        </div>`
+      )
       .join("");
 
     el.innerHTML = `
       <div class="kv-grid">
-        <div class="kv"><span class="k">दिनांक (Date)</span>${esc(intake.accident_date || "अज्ञात")}</div>
+        <div class="kv"><span class="k">दिनांक (Date)</span>${esc(intake.accident_date ? formatDateIN(intake.accident_date) : "अज्ञात")}</div>
         <div class="kv"><span class="k">भूमिका (Role)</span>${esc(intake.job_role || "अज्ञात")}</div>
-        <div class="kv"><span class="k">गंभीरता (Severity)</span>${esc(intake.severity)}</div>
+        <div class="kv"><span class="k">गंभीरता (Severity)</span>${esc(formatSeverityHi(intake.severity))}</div>
         <div class="kv"><span class="k">अनुमानित छुट्टी</span>${esc(intake.expected_days_off ?? "अज्ञात")} दिन</div>
         <div class="kv"><span class="k">ESI कवर</span>${intake.esi_covered === true ? "हाँ (ESIC)" : intake.esi_covered === false ? "नहीं" : "स्पष्ट नहीं"}</div>
         <div class="kv"><span class="k">परिसर में (On premises)</span>${intake.on_premises === true ? "हाँ" : intake.on_premises === false ? "बाहर" : "स्पष्ट नहीं"}</div>
       </div>
       ${
-        qs
+        questions.length
           ? `<div class="alert alert-warn">
-               <strong>कृपया ये छोटे सवाल भी ऊपर लिखकर जोड़ें:</strong>
-               <ul style="margin:6px 0 0 18px;padding:0;">${qs}</ul>
+               <strong>कृपया नीचे छोटे जवाब लिखें (कहानी दोबारा लिखने की ज़रूरत नहीं):</strong>
+               <div class="followup-list">${qsHtml}</div>
+               <button id="btn-submit-followups" class="btn-primary btn-full mt-sm" type="button">
+                 जवाब भेजें
+               </button>
              </div>`
           : `<div class="alert alert-ok">मुख्य जानकारी मिल गई है। अब Step 3 में नियम जांचें।</div>`
       }
     `;
     el.classList.remove("hidden");
+
+    const submitFollowupsBtn = $("btn-submit-followups");
+    if (submitFollowupsBtn) {
+      submitFollowupsBtn.onclick = () =>
+        withBusy("btn-submit-followups", "intake-loading", async () => {
+          const inputs = el.querySelectorAll(".followup-input");
+          const pairs = [];
+          inputs.forEach((inp) => {
+            const ans = inp.value.trim();
+            if (ans) {
+              pairs.push(`${inp.dataset.question}: ${ans}`);
+            }
+          });
+          if (!pairs.length) {
+            throw new Error("कृपया कम से कम एक जवाब लिखें।");
+          }
+          await ensureCase();
+          const rec = await apiJson(`/api/cases/${caseId}/intake`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ message: pairs.join("\n") }),
+          });
+          renderAll(rec);
+        });
+    }
   }
 
   function verdictStyle(cov) {
@@ -160,6 +216,32 @@
     return { cls: "alert-warn", label: "स्पष्ट नहीं / जांच ज़रूरी (Unclear)" };
   }
 
+  function renderNearestDeadlineBanner(deadlines) {
+    const dated = (deadlines || []).filter((d) => d.due_date);
+    if (!dated.length) return "";
+    const pool = dated.some((d) => d.urgent) ? dated.filter((d) => d.urgent) : dated;
+    const sorted = [...pool].sort((a, b) => a.due_date.localeCompare(b.due_date));
+    const nearestDate = sorted[0].due_date;
+    const count = dated.filter((d) => d.due_date === nearestDate).length;
+    const noun = count === 1 ? "सूचना ज़रूरी" : "सूचनाएं ज़रूरी";
+    return `<div class="deadline-alert-banner" role="alert">⏰ ${esc(formatDateIN(nearestDate))} तक ${count} ${noun}</div>`;
+  }
+
+  function renderCitedBadge(c) {
+    const isLaw =
+      c.kind === "law" ||
+      /code on social security|ss code|s\.73|s\.74|s\.82|धारा/i.test(c.clause || "");
+    if (isLaw) {
+      return '<span class="badge badge-law">📘 कानून</span>';
+    }
+    if (c.kind === "policy_schedule") {
+      return '<span class="badge badge-ok">✓ शेड्यूल</span>';
+    }
+    return c.verified
+      ? '<span class="badge badge-ok">✓ सत्यापित</span>'
+      : '<span class="badge badge-danger">⚠ असत्यापित</span>';
+  }
+
   function renderChecks(checks) {
     const el = $("check-result");
     if (!checks) {
@@ -167,6 +249,7 @@
       return;
     }
     const st = verdictStyle(checks.coverage);
+    const nearestBanner = renderNearestDeadlineBanner(checks.deadlines);
 
     const stopBanner = checks.stop_wc_flow
       ? `<div class="alert alert-esic"><strong>🛑 रुकें: यह ESIC क्लेम है!</strong> कर्मचारी ESIC में कवर है, इसलिए WC पॉलिसी में नहीं, बल्कि ESIC पोर्टल/शाखा में Form 12 जमा करें (Code on Social Security, 2020, s.73(3))।</div>`
@@ -174,7 +257,9 @@
 
     const deadlinesHtml = (checks.deadlines || [])
       .map((d) => {
-        const due = d.due_date ? `अंतिम तिथि: <strong>${esc(d.due_date)}</strong> (${esc(d.days_remaining)} दिन शेष)` : "तारीख अज्ञात (दुर्घटना की तारीख भरें)";
+        const due = d.due_date
+          ? `अंतिम तिथि: <strong>${esc(formatDateIN(d.due_date))}</strong> (${esc(d.days_remaining)} दिन शेष)`
+          : "तारीख अज्ञात (दुर्घटना की तारीख भरें)";
         return `
           <div class="deadline-item">
             <div><strong>${esc(d.label_hi)}</strong> ${d.urgent ? '<span class="badge badge-danger">ज़रूरी</span>' : ""}</div>
@@ -201,13 +286,12 @@
     const citedHtml = (checks.cited_clauses || [])
       .map(
         (c) =>
-          `<li>${esc(c.clause)} ${c.page ? `(p.${esc(c.page)})` : ""} ${
-            c.verified ? '<span class="badge badge-ok">✓</span>' : '<span class="badge badge-warn">⚠</span>'
-          }</li>`
+          `<li>${esc(c.clause)} ${c.page ? `(p.${esc(c.page)})` : ""} ${renderCitedBadge(c)}</li>`
       )
       .join("");
 
     el.innerHTML = `
+      ${nearestBanner}
       <div class="verdict-banner ${st.cls}">
         <div style="font-size:16px;font-weight:700;">${esc(st.label)}</div>
         <div style="margin-top:4px;">${esc(checks.headline_hi)}</div>
@@ -217,14 +301,18 @@
       ${proofHtml}
       <div class="mt-sm"><strong>समय-सीमा (Deadlines):</strong>${deadlinesHtml}</div>
       <div class="mt-sm"><strong>नियम जांच (Statutory Flags):</strong>${flagsHtml}</div>
-      ${citedHtml ? `<div class="mt-sm"><strong>पॉलिसी क्लॉज़:</strong><ul>${citedHtml}</ul></div>` : ""}
+      ${citedHtml ? `<div class="mt-sm"><strong>पॉलिसी क्लॉज़ व कानून:</strong><ul>${citedHtml}</ul></div>` : ""}
       <div class="alert alert-warn">${esc(checks.disclaimer_hi)}</div>
     `;
     el.classList.remove("hidden");
   }
 
   function highlightTbf(letter) {
-    return esc(letter).replace(/\[to be filled\]/gi, '<span class="tbf-mark">[to be filled]</span>');
+    const normalized = String(letter || "").replace(/\\n/g, "\n");
+    return esc(normalized).replace(
+      /\[to be filled\]/gi,
+      '<span class="tbf-mark">[to be filled]</span>'
+    );
   }
 
   function renderDraft(pack) {
@@ -268,7 +356,7 @@
 
     $("btn-copy-letter").onclick = async () => {
       try {
-        await navigator.clipboard.writeText(pack.intimation_letter_en);
+        await navigator.clipboard.writeText(String(pack.intimation_letter_en || "").replace(/\\n/g, "\n"));
         $("btn-copy-letter").textContent = "✓ कॉपी हो गया!";
       } catch {
         showError("क्लिपबोर्ड कॉपी उपलब्ध नहीं है; कृपया टेक्स्ट चुनकर कॉपी करें।");

@@ -4,20 +4,20 @@
 
 ## What It Does
 1. **Policy Reader & Quote Verifier**: Uploads a WC policy PDF, extracts structured policy facts via `gemini-4-hydrogen`, quotes exclusions and the claim notice clause verbatim with page numbers, and verifies every quote deterministically against the PDF page text.
-2. **Hindi / Hinglish Intake**: Accepts Hindi or Hinglish incident descriptions (plus optional `hi-IN` Web Speech API voice input), extracts structured facts, and asks short Hindi follow-up questions for missing details.
+2. **Hindi / Hinglish Intake**: Accepts Hindi or Hinglish incident descriptions (plus optional `hi-IN` Web Speech API voice input and quick-tap chips), extracts structured facts, and asks short Hindi follow-up questions for missing details.
 3. **Deterministic Statutory Checks & Verdict**: Uses `gemini-4-neon` with Python function calling (`check_esi_route`, `compute_deadlines`, `list_missing_docs`) backed by `rules.yaml` (Code on Social Security, 2020, effective 21 Nov 2025). Never relies on LLM date math or threshold guesses.
 4. **Draft Claim File**: Produces a formal English intimation letter to the insurer, a 5-line Hindi owner summary, and a document checklist—clearly marked **DRAFT — Review with your broker** with missing values shown as `[to be filled]`.
 
 ## Architecture
-- **Backend / Frontend**: Python 3.12 + FastAPI serving a single plain HTML/CSS/JS mobile web page (`app/`), deployed to Cloud Run (`asia-south1`, `min-instances=0`, `max-instances=3`).
+- **Backend / Frontend**: Python 3.12 (tested locally on 3.15) + FastAPI serving a plain HTML/CSS/JS mobile web page (`app/static/`), packaged in `Dockerfile` for Cloud Run (`asia-south1`, `min-instances=0`, `max-instances=3`).
 - **AI**: `google-genai` SDK (`store=False` Zero Data Retention) with `MODEL_FAST=gemini-4-hydrogen`, `MODEL_REASON=gemini-4-neon`, and `MODEL_FALLBACK=gemini-3.8-flash` on `503`.
-- **Storage & State**: Cloud Storage (`geminisprint26del-4623-policies`, 24h auto-delete lifecycle) + Firestore `(default)` (`asia-south1`, TTL on `cases.expire_at`).
-- **Security**: Dedicated Cloud Run service account (`claimsaathi-run-sa`), Secret Manager (`gemini-api-key`), per-IP rate limiting, zero PII/injury logging.
+- **Storage & State**: `app/store.py` uses Firestore `(default)` (`asia-south1`, TTL on `cases.expire_at`), automatically falling back to `cases/{case_id}.json` in Cloud Storage (`geminisprint26del-4623-policies`, 24h lifecycle) on Firestore `403 PermissionDenied`, and `.tmp_cases/` when running offline locally.
+- **Security**: Dedicated Cloud Run service account (`claimsaathi-run-sa`), Secret Manager (`gemini-api-key`), per-IP rate limiting (`app/rate_limit.py`), zero PII/injury logging (`app/logging_utils.py`).
 
 ## Prerequisites
 - Google Cloud project `geminisprint26del-4623` (`asia-south1`)
 - `gcloud` CLI authenticated (`gcloud auth list`)
-- Python 3.12+ (for local development) and `.env` containing `GEMINI_API_KEY`, `MODEL_FAST`, `MODEL_REASON`, `MODEL_FALLBACK`, `GOOGLE_CLOUD_PROJECT`, `BUCKET`
+- Python 3.12+ and `.env` containing `GEMINI_API_KEY`, `MODEL_FAST`, `MODEL_REASON`, `MODEL_FALLBACK`, `GOOGLE_CLOUD_PROJECT`, `BUCKET`
 
 ## Phase 2: Bootstrap Infrastructure
 Run the idempotent setup script (via bash / Cloud Shell / Git Bash):
@@ -27,20 +27,36 @@ chmod +x infra/setup.sh
 ./infra/setup.sh
 ```
 
-What `infra/setup.sh` configures:
-- Sets `core/project=geminisprint26del-4623` and `run/region=asia-south1`
-- Verifies required APIs and enables `secretmanager.googleapis.com`
-- Verifies Firestore `(default)` and enables TTL on `cases.expire_at`
-- Applies [infra/lifecycle.json](infra/lifecycle.json) (1-day delete) + public access prevention to `gs://geminisprint26del-4623-policies`
-- Creates Artifact Registry Docker repo `claimsaathi` in `asia-south1`
-- Creates service account `claimsaathi-run-sa` and Secret Manager secret `gemini-api-key`
-- Applies least-privilege IAM bindings and attempts a \$5 USD budget alert (skipping gracefully on event-project permission errors; see [DECISIONS.md](DECISIONS.md))
+## Phase 3: Run & Verify Locally
+
+### 1. Install dependencies
+```powershell
+.\.venv\Scripts\pip.exe install -r requirements.txt
+```
+
+### 2. Run the Policy Reader eval
+```powershell
+.\.venv\Scripts\python.exe evals\policy_eval.py
+```
+
+### 3. Start the local web app
+Set `CLAIMSAATHI_LOCAL_ONLY=1` if you don't have local GCP Application Default Credentials configured:
+```powershell
+$env:CLAIMSAATHI_LOCAL_ONLY="1"
+.\.venv\Scripts\uvicorn.exe app.main:app --reload --port 8080
+```
+Open `http://127.0.0.1:8080` (use browser DevTools mobile view ~390px wide).
+
+### 4. 4-Step Demo Walkthrough
+1. **Step 1 (पॉलिसी)**: Tap **नमूना पॉलिसी लोड करें (Sample)** (loads `samples/sample_policy.pdf`) or upload a WC policy PDF. Verify insurer, period, 35 workers, 6 verified exclusions (p.3), and 7-day notice clause (p.4).
+2. **Step 2 (घटना)**: Enter Hindi/Hinglish text (e.g. Case 1 in `samples/test_cases.md`) or use quick-tap chips / Hindi mic button. Answer any Hindi follow-up questions.
+3. **Step 3 (जांच)**: Tap **नियम और कवरेज जांचें** to see the preliminary coverage verdict, deadlines (`s.73`, `s.73(3)`, `s.74(1)`, `s.82(1)`), and required proof.
+4. **Step 4 (ड्राफ्ट)**: Tap **ड्राफ्ट क्लेम फाइल बनाएं** to view the 5-line Hindi summary, `[to be filled]` English intimation letter, interactive checklist, **Print / Save PDF**, and **डेटा हटाएं (Delete Session)**.
 
 ## Budget Cap
-- Hard target: **< \$5.00/month** (scale-to-zero Cloud Run, `--max-instances=3`, free-tier Firestore/GCS/Cloud Build/Artifact Registry, Flash-class `gemini-4-hydrogen` for heavy text steps).
+- Hard target: **< \$5.00/month** (scale-to-zero Cloud Run, `--max-instances=3`, free-tier Firestore/GCS/Cloud Build/Artifact Registry, `gemini-4-hydrogen` for heavy text steps).
 
-## Local Run, Tests, Deploy & Demo
-- *Phase 3*: Local run instructions & sample flow walkthrough (upcoming)
+## Tests, Deploy & Operate
 - *Phase 4*: Automated unit tests & ≥ 15-case Gemini eval suite (upcoming)
 - *Phase 5*: Live Cloud Run deployment & public mobile URL (upcoming)
 - *Phase 6*: Cloud Logging/Monitoring, `cloudbuild.yaml`, and `infra/teardown.sh` (upcoming)

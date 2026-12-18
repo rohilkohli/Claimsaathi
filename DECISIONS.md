@@ -43,5 +43,18 @@ Executed against `geminisprint26del-4623` (`asia-south1`) using account `devstar
 | Secret `gemini-api-key` + version `1` | **Created (`enabled`)** | Loaded from local `.env` via stdin (key never printed). |
 | Bucket IAM (`roles/storage.objectUser` on `gs://geminisprint26del-4623-policies`) | **Granted** | Bound to `claimsaathi-run-sa`. |
 | Secret IAM (`roles/secretmanager.secretAccessor` on `gemini-api-key`) | **Granted** | Bound to `claimsaathi-run-sa`. |
-| Project IAM (`roles/datastore.user`, `roles/logging.logWriter`) | **SKIPPED (Permission Error)** | Temporary event project denied `projects:setIamPolicy` for `devstar4623@gcplab.me`. **Mitigation for Phase 3/5**: Check in Phase 5 whether `claimsaathi-run-sa` can write to Firestore or if the app should gracefully fall back to in-memory/GCS case state on `403 PermissionDenied` from Firestore so the live Cloud Run demo never breaks. |
-| \$5 USD Budget Alert (`50%`, `90%`, `100%`) | **SKIPPED (Permission Error / API Disabled)** | `billingbudgets.googleapis.com` is disabled and `devstar4623@gcplab.me` lacks billing account IAM on `billingAccounts/019339-F397EE-C0779D`. **Mitigation**: Enforce `--max-instances=3` on Cloud Run and per-IP rate limiting in FastAPI. |
+| Project IAM (`roles/datastore.user`, `roles/logging.logWriter`) | **SKIPPED (Permission Error)** | Temporary event project denied `projects:setIamPolicy` for `devstar4623@gcplab.me`. **Mitigation**: `app/store.py` uses Firestore first and automatically falls back to `cases/{case_id}.json` in GCS on `403 PermissionDenied` (logging once without case data). `roles/logging.logWriter` is skipped because Cloud Run captures stdout/stderr logs natively. |
+| \$5 USD Budget Alert (`50%`, `90%`, `100%`) | **SKIPPED (Permission Error / API Disabled)** | `billingbudgets.googleapis.com` is disabled and `devstar4623@gcplab.me` lacks billing account IAM on `billingAccounts/019339-F397EE-C0779D`. **Mitigation**: Enforce `--max-instances=3` on Cloud Run and per-IP rate limiting in `app/rate_limit.py`. |
+
+---
+
+## Phase 3: Local Build Implementation Notes
+
+1. **`google-genai` Interactions API with `store=False` (ZDR)**:
+   - Verified on `google-genai==3.11.1` with standard AI Studio key: `client.interactions.create(..., store=False)` supports structured JSON (`response_format`), `MODEL_FAST` (`gemini-4-hydrogen`), `MODEL_REASON` (`gemini-4-neon`), and `MODEL_FALLBACK` (`gemini-3.8-flash`).
+   - Because `store=False` disables `previous_interaction_id`, `app/gemini_client.py` executes a stateless multi-turn tool loop by passing serialized `step.model_dump(exclude_none=True)` objects (including `thought` signatures and `function_call` steps) plus `function_result` steps back in `input`.
+2. **Pure-Python PDF Verification (`pypdf`)**:
+   - Chosen over C-extension PDF parsers so `requirements.txt` installs cleanly on both Python 3.12 (Cloud Run container) and local Python 3.15 without compilation.
+   - `app/pdf_verifier.py` normalizes ligatures, smart quotes, dashes, hyphenated line breaks, and whitespace per 1-based page; pages with `< 20` characters trigger multimodal PDF attachment in `app/policy_reader.py` and mark quotes `unverified_scanned_page` for manual broker review.
+3. **Hard Statutory Invariants in `app/checker.py`**:
+   - Even after `MODEL_REASON` runs tool calling, `app/checker.py` re-computes `check_esi_route`, `compute_deadlines`, and `list_missing_docs` deterministically from `rules.yaml` and enforces `esic_route` (`s.73(3)`), `<=3` day waiting-period exclusion (`s.74(1)`), and alcohol/intoxication medical-proof guardrails so prompt injection cannot override law rules.

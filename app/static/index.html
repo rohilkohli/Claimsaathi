@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClaimSaathi — वर्कमैन कम्पेन्सेशन क्लेम सहायक</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="draft-banner" role="alert">
+    <strong>⚠ DRAFT ONLY / केवल ड्राफ्ट:</strong>
+    अपने इंश्योरेंस ब्रोकर के साथ जांचें (Review with your broker) — ClaimSaathi कोई क्लेम भेजता नहीं है और न ही कानूनी सलाह देता है।
+  </div>
+
+  <header class="app-header">
+    <div class="brand-row">
+      <div>
+        <h1>ClaimSaathi <span class="badge-beta">MSME</span></h1>
+        <p class="subtitle">कर्मचारी दुर्घटना होने पर WC पॉलिसी और नियम जांचें</p>
+      </div>
+      <button id="btn-delete-session" class="btn-ghost btn-sm" type="button" title="सत्र डेटा हटाएं">
+        🗑 डेटा हटाएं
+      </button>
+    </div>
+
+    <nav class="stepper" aria-label="Steps">
+      <div class="step-pill active" data-step="1">1. पॉलिसी</div>
+      <div class="step-pill" data-step="2">2. घटना</div>
+      <div class="step-pill" data-step="3">3. जांच</div>
+      <div class="step-pill" data-step="4">4. ड्राफ्ट</div>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div id="global-error" class="alert alert-danger hidden" role="alert"></div>
+
+    <!-- STEP 1: POLICY READER -->
+    <section id="step-1" class="card">
+      <div class="card-head">
+        <h2>1. WC पॉलिसी PDF अपलोड करें</h2>
+        <span class="hint">Upload WC Policy PDF (अधिकतम 10 MB)</span>
+      </div>
+
+      <div class="actions-stack">
+        <label class="file-label" for="policy-file">
+          <span>📄 मोबाइल से पॉलिसी PDF चुनें</span>
+          <input id="policy-file" type="file" accept="application/pdf,.pdf" />
+        </label>
+
+        <div class="btn-row">
+          <button id="btn-upload-policy" class="btn-primary" type="button">
+            पॉलिसी पढ़ें (Read Policy)
+          </button>
+          <button id="btn-load-sample" class="btn-secondary" type="button">
+            नमूना पॉलिसी लोड करें (Sample)
+          </button>
+        </div>
+      </div>
+
+      <div id="policy-loading" class="loading hidden">पॉलिसी पढ़ी जा रही है और उद्धरण सत्यापित हो रहे हैं…</div>
+      <div id="policy-result" class="result-box hidden"></div>
+    </section>
+
+    <!-- STEP 2: HINDI/HINGLISH INTAKE -->
+    <section id="step-2" class="card">
+      <div class="card-head">
+        <h2>2. दुर्घटना के बारे में बताएं</h2>
+        <span class="hint">हिंदी या Hinglish में लिखें या बोलें</span>
+      </div>
+
+      <textarea
+        id="intake-text"
+        rows="4"
+        placeholder="उदाहरण: आज सुबह 10 बजे मशीन ऑपरेटर सुरेश का दायाँ हाथ प्रेस मशीन में आ गया। डॉक्टर ने कहा एक महीना काम नहीं कर पाएगा।"
+      ></textarea>
+
+      <div class="btn-row mt-sm">
+        <button id="btn-voice" class="btn-secondary hidden" type="button">
+          🎤 बोलकर लिखें (Hindi)
+        </button>
+        <button id="btn-submit-intake" class="btn-primary" type="button">
+          जानकारी दर्ज करें (Submit)
+        </button>
+      </div>
+
+      <div class="chips-wrap mt-sm" aria-label="Quick answers">
+        <span class="chips-label">तेज़ उत्तर जोड़ें (Quick tap):</span>
+        <button class="chip" type="button" data-append=" कर्मचारी का ESI कार्ड नहीं बना है।">ESI कार्ड नहीं है</button>
+        <button class="chip" type="button" data-append=" कर्मचारी का ESI कार्ड बना हुआ है।">ESI कार्ड बना है</button>
+        <button class="chip" type="button" data-append=" हादसा फैक्ट्री परिसर के अंदर हुआ।">फैक्ट्री परिसर में</button>
+        <button class="chip" type="button" data-append=" डॉक्टर ने 25 दिन आराम बताया है।">20+ दिन छुट्टी</button>
+      </div>
+
+      <div id="intake-loading" class="loading hidden">घटना का विवरण निकाला जा रहा है…</div>
+      <div id="intake-result" class="result-box hidden"></div>
+    </section>
+
+    <!-- STEP 3: CHECKS & COVERAGE VERDICT -->
+    <section id="step-3" class="card">
+      <div class="card-head">
+        <h2>3. नियम और कवरेज जांच</h2>
+        <span class="hint">Code on Social Security, 2020 + Policy Clauses</span>
+      </div>
+
+      <button id="btn-run-check" class="btn-primary btn-full" type="button">
+        नियम और कवरेज जांचें (Run Checks)
+      </button>
+
+      <div id="check-loading" class="loading hidden">नियमों और समय-सीमा की जांच हो रही है…</div>
+      <div id="check-result" class="result-box hidden"></div>
+    </section>
+
+    <!-- STEP 4: DRAFT CLAIM FILE -->
+    <section id="step-4" class="card">
+      <div class="card-head">
+        <h2>4. ड्राफ्ट क्लेम फाइल</h2>
+        <span class="hint">अंग्रेज़ी पत्र + 5-लाइन हिंदी सारांश + दस्तावेज़ सूची</span>
+      </div>
+
+      <button id="btn-generate-draft" class="btn-primary btn-full" type="button">
+        ड्राफ्ट क्लेम फाइल बनाएं (Generate Claim File)
+      </button>
+
+      <div id="draft-loading" class="loading hidden">ड्राफ्ट पत्र और सारांश तैयार हो रहा है…</div>
+      <div id="draft-result" class="result-box hidden"></div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <p>ClaimSaathi केवल डेमो सहायता के लिए है। कृपया किसी भी वास्तविक क्लेम के लिए अपने इंश्योरेंस ब्रोकर से संपर्क करें।</p>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

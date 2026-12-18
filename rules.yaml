@@ -1,0 +1,70 @@
+law_name: "Code on Social Security, 2020"
+effective_date: "2025-11-21"
+replaces: "Employee's Compensation Act, 1923"
+
+rules:
+  esi_route:
+    source: "Code on Social Security, 2020, s.73(3)"
+    summary_en: "If the injured worker is covered under ESIC, the claim goes to ESIC, not under the WC policy."
+    summary_hi: "यदि घायल कर्मचारी ESIC के अंतर्गत कवर है, तो क्लेम ESIC के माध्यम से होगा, WC पॉलिसी के अंतर्गत नहीं।"
+
+  waiting_period:
+    max_excluded_days: 3
+    source: "Code on Social Security, 2020, s.74(1)"
+    summary_en: "No employer compensation is payable if disablement lasts 3 days or less."
+    summary_hi: "यदि काम से अक्षमता 3 दिन या उससे कम रहती है, तो मुआवज़ा देय नहीं होता।"
+
+  serious_injury_authority_notice:
+    deadline_days: 7
+    serious_days_off_threshold: 20
+    triggers_on_death: true
+    requires_on_premises: true
+    source: "Code on Social Security, 2020, s.73"
+    summary_en: "Death or serious injury (disablement > 20 days) on the premises must be reported to the Competent Authority within 7 days."
+    summary_hi: "कार्यस्थल पर मृत्यु या गंभीर चोट (20 दिन से अधिक काम से छुट्टी) की सूचना 7 दिनों के भीतर सक्षम अधिकारी को देना अनिवार्य है।"
+
+  claim_limitation:
+    deadline_years: 2
+    source: "Code on Social Security, 2020, s.82(1)"
+    summary_en: "A formal claim must be filed within 2 years of the accident."
+    summary_hi: "दुर्घटना की तारीख से 2 वर्ष के भीतर औपचारिक क्लेम दायर किया जा सकता है।"
+
+  insurer_notice:
+    source_template: "Policy claim notice clause (page {page})"
+    summary_en: "Notify the insurer in writing within the policy's claim notice period."
+    summary_hi: "पॉलिसी की सूचना अवधि के भीतर बीमा कंपनी को लिखित सूचना दें।"
+
+required_documents:
+  base:
+    - doc_en: "Completed WC claim intimation form / draft letter"
+      doc_hi: "भरा हुआ WC क्लेम सूचना पत्र / फॉर्म"
+    - doc_en: "Copy of the WC insurance policy schedule"
+      doc_hi: "WC बीमा पॉलिसी शेड्यूल की कॉपी"
+    - doc_en: "Attendance & wage register showing worker category and wages"
+      doc_hi: "उपस्थिति और वेतन रजिस्टर (कर्मचारी श्रेणी और वेतन सहित)"
+    - doc_en: "Hospital / doctor treatment records and fitness or discharge note"
+      doc_hi: "अस्पताल / डॉक्टर के इलाज के कागज़ और मेडिकल रिपोर्ट"
+    - doc_en: "Worker identity proof (Aadhaar / employee ID)"
+      doc_hi: "कर्मचारी का पहचान पत्र (आधार / कर्मचारी आईडी)"
+  serious_or_death:
+    - doc_en: "Copy of notice sent to the Competent Authority within 7 days (s.73)"
+      doc_hi: "7 दिनों के भीतर सक्षम अधिकारी को भेजी गई सूचना की कॉपी (धारा 73)"
+    - doc_en: "Police report / panchnama / factory accident register entry"
+      doc_hi: "पुलिस रिपोर्ट / पंचनामा / फैक्ट्री दुर्घटना रजिस्टर प्रविष्टि"
+  death_only:
+    - doc_en: "Death certificate and post-mortem report"
+      doc_hi: "मृत्यु प्रमाणपत्र और पोस्ट-मॉर्टम रिपोर्ट"
+    - doc_en: "Legal heir / dependant details"
+      doc_hi: "कानूनी वारिस / आश्रित का विवरण"
+  alcohol_or_dispute:
+    - doc_en: "Medico-Legal Case (MLC) / blood-alcohol or toxicology test report from hospital"
+      doc_hi: "अस्पताल की MLC / मेडिकल जांच रिपोर्ट (शराब या नशे की पुष्टि के लिए)"
+    - doc_en: "Signed witness statements & safety supervisor report"
+      doc_hi: "गवाहों के हस्ताक्षरित बयान और सेफ्टी सुपरवाइज़र रिपोर्ट"
+  esic_route:
+    - doc_en: "Worker's ESIC Pehchan Card / Insurance Number"
+      doc_hi: "कर्मचारी का ESIC पहचान कार्ड / बीमा नंबर"
+    - doc_en: "ESIC Accident Report (Form 12) submitted to ESIC branch office / employer portal"
+      doc_hi: "ESIC पोर्टल या शाखा कार्यालय में जमा किया गया दुर्घटना फॉर्म (Form 12)"
+    - doc_en: "Hospital / ESIC dispensary treatment slip"
+      doc_hi: "अस्पताल / ESIC डिस्पेंसरी की इलाज पर्ची"

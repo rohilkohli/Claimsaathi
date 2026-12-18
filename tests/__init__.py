@@ -1,0 +1,1 @@
+# ClaimSaathi automated tests

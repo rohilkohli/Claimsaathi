@@ -56,7 +56,35 @@ Open `http://127.0.0.1:8080` (use browser DevTools mobile view ~390px wide).
 ## Budget Cap
 - Hard target: **< \$5.00/month** (scale-to-zero Cloud Run, `--max-instances=3`, free-tier Firestore/GCS/Cloud Build/Artifact Registry, `gemini-4-hydrogen` for heavy text steps).
 
-## Tests, Deploy & Operate
+## Phase 5: Live Cloud Run Deployment
+- **Live Public URL**: `https://claimsaathi-578832617594.asia-south1.run.app` (alias: `https://claimsaathi-7wbpizahxq-el.a.run.app`)
+- **Region**: `asia-south1` (Mumbai) | **Service Account**: `claimsaathi-run-sa@geminisprint26del-4623.iam.gserviceaccount.com`
+- **Scaling**: `--min-instances=0 --max-instances=3 --memory=512Mi --cpu=1`
+- **Secret**: `GEMINI_API_KEY=gemini-api-key:latest`
+
+### Build & Deploy Commands
+```bash
+gcloud builds submit \
+  --tag=asia-south1-docker.pkg.dev/geminisprint26del-4623/claimsaathi/claimsaathi:latest \
+  --project=geminisprint26del-4623 --quiet .
+
+gcloud run deploy claimsaathi \
+  --image=asia-south1-docker.pkg.dev/geminisprint26del-4623/claimsaathi/claimsaathi:latest \
+  --region=asia-south1 \
+  --project=geminisprint26del-4623 \
+  --service-account=claimsaathi-run-sa@geminisprint26del-4623.iam.gserviceaccount.com \
+  --set-secrets=GEMINI_API_KEY=gemini-api-key:latest \
+  --set-env-vars=MODEL_FAST=gemini-4-hydrogen,MODEL_REASON=gemini-4-neon,MODEL_FALLBACK=gemini-3.8-flash,GOOGLE_CLOUD_PROJECT=geminisprint26del-4623,BUCKET=geminisprint26del-4623-policies \
+  --min-instances=0 \
+  --max-instances=3 \
+  --memory=512Mi \
+  --cpu=1 \
+  --timeout=120 \
+  --port=8080 \
+  --allow-unauthenticated \
+  --quiet
+```
+
+## Tests & Operate
 - *Phase 4*: Automated unit tests & ≥ 15-case Gemini eval suite (upcoming)
-- *Phase 5*: Live Cloud Run deployment & public mobile URL (upcoming)
 - *Phase 6*: Cloud Logging/Monitoring, `cloudbuild.yaml`, and `infra/teardown.sh` (upcoming)

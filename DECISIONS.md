@@ -58,3 +58,11 @@ Executed against `geminisprint26del-4623` (`asia-south1`) using account `devstar
    - `app/pdf_verifier.py` normalizes ligatures, smart quotes, dashes, hyphenated line breaks, and whitespace per 1-based page; pages with `< 20` characters trigger multimodal PDF attachment in `app/policy_reader.py` and mark quotes `unverified_scanned_page` for manual broker review.
 3. **Hard Statutory Invariants in `app/checker.py`**:
    - Even after `MODEL_REASON` runs tool calling, `app/checker.py` re-computes `check_esi_route`, `compute_deadlines`, and `list_missing_docs` deterministically from `rules.yaml` and enforces `esic_route` (`s.73(3)`), `<=3` day waiting-period exclusion (`s.74(1)`), and alcohol/intoxication medical-proof guardrails so prompt injection cannot override law rules.
+
+---
+
+## Phase 5: Cloud Run Deployment & Live Verification
+
+- **Live Service**: `https://claimsaathi-578832617594.asia-south1.run.app` (revision `claimsaathi-00001-mgc`, `asia-south1`, `min-instances=0`, `max-instances=3`, SA `claimsaathi-run-sa@geminisprint26del-4623.iam.gserviceaccount.com`).
+- **Store Backend Used Live**: **GCS fallback (`gcs_json_fallback`)** — confirmed via Cloud Logging (`{"event": "store_fallback", "reason": "PermissionDenied", "store_backend": "gcs_json_fallback"}`) and GCS object `gs://geminisprint26del-4623-policies/cases/16956a8b-4d10-4980-8b9e-5081c10d5501.json`. Because `roles/datastore.user` could not be granted on the temporary event project in Phase 2, Firestore returned `PermissionDenied` and `CaseStore` automatically persisted cases in GCS (which has a 1-day delete lifecycle). If organisers later grant `roles/datastore.user` to `claimsaathi-run-sa`, Firestore will automatically take over on the next container instance.
+- **Health Path Note**: Google Frontend (GFE) intercepts `/healthz` at the edge with HTTP 404 before reaching Cloud Run; we will add a `/health` alias in Phase 4/6 for uptime checks alongside `/` (`200 OK`).

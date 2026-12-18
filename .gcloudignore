@@ -1,0 +1,15 @@
+.venv/
+.env
+*.env
+.git/
+.agents/
+__pycache__/
+*.pyc
+.tmp_cases/
+samples/real/
+evals/
+tests/
+infra/
+README.md
+DECISIONS.md
+skills-lock.json

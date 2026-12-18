@@ -1,0 +1,19 @@
+{
+  "file": "samples/sample_policy.pdf",
+  "note": "Correct answers for the fictional test policy. Use with evals/policy_eval.py.",
+  "checks": [
+    {"field": "insurer_name", "type": "contains", "value": "Example Shield General Insurance"},
+    {"field": "policy_number", "type": "equals", "value": "WC/2026/DEMO/00417"},
+    {"field": "insured_name", "type": "contains", "value": "Kanpur Precision Castings"},
+    {"field": "period_from", "type": "equals", "value": "2026-04-01"},
+    {"field": "period_to", "type": "equals", "value": "2027-03-31"},
+    {"field": "employees_covered", "type": "equals", "value": 35},
+    {"field": "employee_categories", "type": "count", "value": 4},
+    {"field": "extensions", "type": "contains_all", "value": ["medical", "occupational disease"]},
+    {"field": "exclusions", "type": "count_and_page", "value": 6, "page": 3},
+    {"field": "claim_notice_days", "type": "equals", "value": 7},
+    {"field": "claim_notice_clause.page", "type": "equals", "value": 4},
+    {"field": "claim_contact", "type": "contains", "value": "claims@exampleshield.test"}
+  ],
+  "pass_mark": "10 of 12 checks; every quote verified"
+}

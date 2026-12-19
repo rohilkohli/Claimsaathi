@@ -23,17 +23,22 @@ from app.doc_photo import (
     scrub_id_numbers,
     tick_matching_checklist,
 )
-from app.drafter import build_witness_statement_hi, generate_claim_pack
+from app.drafter import build_accident_register_hi, build_witness_statement_hi, generate_claim_pack
 from app.gemini_client import GeminiCallError, GeminiClient
+from app.intake import detect_audio_mime
 from app.logging_utils import log_event
+from app.pdf_export import build_claim_dossier_pdf
 from app.pdf_verifier import verify_policy_quotes, verify_quote
 from app.rate_limit import IPRateLimiter
 from app.rules_engine import (
+    audit_policy_health,
     check_esi_route,
+    check_policy_coverage_guards,
     check_wage_and_category,
     compute_deadlines,
     list_missing_docs,
 )
+from app.static_minifier import minify_css, minify_js
 from app.schemas import (
     AuthorityReportLLM,
     CitedClause,
@@ -895,7 +900,7 @@ class ApiEndpointTests(unittest.TestCase):
         r_fav = self.client.get("/favicon.ico")
         self.assertEqual(r_fav.status_code, 200)
         self.assertIn("svg", r_fav.headers.get("content-type", ""))
-        self.assertIn("max-age=86400", r_fav.headers.get("cache-control", ""))
+        self.assertIn("max-age=2592000", r_fav.headers.get("cache-control", ""))
 
         r_robots = self.client.get("/robots.txt")
         self.assertEqual(r_robots.status_code, 200)
@@ -903,7 +908,7 @@ class ApiEndpointTests(unittest.TestCase):
 
         r_css = self.client.get("/static/styles.css")
         self.assertEqual(r_css.status_code, 200)
-        self.assertIn("max-age=86400", r_css.headers.get("cache-control", ""))
+        self.assertIn("max-age=2592000", r_css.headers.get("cache-control", ""))
 
         r_manifest = self.client.get("/static/manifest.webmanifest")
         self.assertEqual(r_manifest.status_code, 200)
@@ -936,6 +941,243 @@ class ApiEndpointTests(unittest.TestCase):
             self.assertIn(token, html)
         for token in ("btn-download-pack", "readiness-box", "PREVIEW_SCENARIOS", "DEMO_CASES"):
             self.assertIn(token, js)
+
+    def test_roadmap_statutory_guards_s85_s81_s73_and_period(self) -> None:
+        # s.73 fracture trigger even without expected_days_off
+        r_frac = compute_deadlines(
+            accident_date="2026-12-18",
+            severity="serious",
+            expected_days_off=None,
+            on_premises=True,
+            claim_notice_days=7,
+            claim_notice_page=4,
+            reference_date="2026-12-18",
+            injury_description="Left forearm fracture after fall",
+        )
+        self.assertTrue(r_frac["serious_injury_rule_triggered"])
+        self.assertTrue(any(f["code"] == "AUTHORITY_NOTICE_7D" for f in r_frac["flags"]))
+
+        # s.81 fatal direct cash settlement prohibition
+        r_death = compute_deadlines(
+            accident_date="2026-12-18",
+            severity="death",
+            on_premises=True,
+            reference_date="2026-12-18",
+        )
+        self.assertTrue(
+            any(f["code"] == "FATAL_DEPOSIT_REQUIRED" and "s.81" in f["source"] for f in r_death["flags"])
+        )
+
+        # s.85 contract worker missing extension + policy period outside + medical extension absent
+        pol_basic = _sample_policy_obj().model_copy(update={"extensions": []})
+        intake_contract = IncidentIntake(
+            accident_date="2028-01-10",  # outside 2026-04-01..2027-03-31
+            is_contract_worker=True,
+            severity="serious",
+        )
+        guard_codes = {f["code"] for f in check_policy_coverage_guards(pol_basic, intake_contract)}
+        self.assertIn("CONTRACT_LABOUR_EXTENSION_MISSING", guard_codes)
+        self.assertIn("POLICY_PERIOD_OUTSIDE", guard_codes)
+        self.assertIn("MEDICAL_EXTENSION_ABSENT", guard_codes)
+
+        # When contractor + medical extensions exist and accident is within period
+        pol_ext = _sample_policy_obj().model_copy(
+            update={"extensions": ["Medical Expenses Extension", "Contract Labour Extension"]}
+        )
+        intake_ok = IncidentIntake(accident_date="2026-12-18", is_contract_worker=True, severity="serious")
+        guard_codes_ok = {f["code"] for f in check_policy_coverage_guards(pol_ext, intake_ok)}
+        self.assertNotIn("CONTRACT_LABOUR_EXTENSION_MISSING", guard_codes_ok)
+        self.assertNotIn("POLICY_PERIOD_OUTSIDE", guard_codes_ok)
+        self.assertIn("MEDICAL_EXTENSION_PRESENT", guard_codes_ok)
+
+    def test_policy_health_audit_and_accident_register(self) -> None:
+        # Healthy policy (active, both extensions, verified quotes, normal wage)
+        pol = _sample_policy_obj().model_copy(
+            update={
+                "extensions": ["Medical Expenses Extension", "Contractor Extension"],
+                "employee_categories": [
+                    EmployeeCategory(category="Machine operators", count=10, annual_wages_amount=3000000.0)
+                ],
+            }
+        )
+        rep_ok = audit_policy_health(pol, reference_date="2026-12-19")
+        self.assertEqual(rep_ok.overall_status, "healthy")
+        self.assertEqual(rep_ok.score, 5)
+
+        # Expired + unverified + missing extensions + low wage
+        pol_bad = _sample_policy_obj(unverified_count=2).model_copy(
+            update={
+                "period_to": "2026-06-01",
+                "extensions": [],
+                "employee_categories": [
+                    EmployeeCategory(category="Helpers", count=10, annual_wages_amount=600000.0)
+                ],
+            }
+        )
+        rep_bad = audit_policy_health(pol_bad, reference_date="2026-12-19")
+        self.assertEqual(rep_bad.overall_status, "action_needed")
+        bad_codes = {i.code for i in rep_bad.items}
+        self.assertIn("POLICY_EXPIRED", bad_codes)
+        self.assertIn("LOW_DECLARED_WAGE", bad_codes)
+        self.assertIn("QUOTES_UNVERIFIED", bad_codes)
+
+        # API endpoint check
+        cid = self.client.post("/api/cases").json()["case_id"]
+        self.assertEqual(self.client.get(f"/api/cases/{cid}/policy/health").status_code, 400)
+        rec = main_mod.store.get_case(cid)
+        rec.policy = pol
+        main_mod.store.save_case(rec)
+        r_health = self.client.get(f"/api/cases/{cid}/policy/health?reference_date=2026-12-19")
+        self.assertEqual(r_health.status_code, 200)
+        self.assertEqual(r_health.json()["overall_status"], "healthy")
+
+        # Deterministic Factory Accident Register Entry
+        reg = build_accident_register_hi(
+            pol,
+            IncidentIntake(
+                worker_name="Suresh",
+                worker_age=32,
+                job_role="Machine operator",
+                is_contract_worker=True,
+                accident_date="2026-12-18",
+                on_premises=True,
+                severity="serious",
+            ),
+        )
+        self.assertIn("DRAFT", reg)
+        self.assertIn("Factory Accident Register", reg)
+        self.assertIn("s.85", reg)
+        self.assertIn("18-12-2026", reg)
+        self.assertEqual(self.client.delete(f"/api/cases/{cid}").status_code, 200)
+
+    def test_audio_intake_endpoint_in_memory_only(self) -> None:
+        self.assertEqual(detect_audio_mime(b"\x1a\x45\xdf\xa3" + b"\x00" * 16), "audio/webm")
+        self.assertEqual(detect_audio_mime(b"OggS" + b"\x00" * 16), "audio/ogg")
+        self.assertEqual(detect_audio_mime(b"RIFF\x00\x00\x00\x00WAVE" + b"\x00" * 8), "audio/wav")
+        self.assertIsNone(detect_audio_mime(b"not-audio-bytes-here"))
+
+        cid = self.client.post("/api/cases").json()["case_id"]
+        # Invalid magic bytes -> 400
+        bad = self.client.post(
+            f"/api/cases/{cid}/intake/audio",
+            files={"file": ("evil.bin", b"not-audio-bytes-here", "audio/webm")},
+        )
+        self.assertEqual(bad.status_code, 400)
+        # Oversized audio -> 413
+        big = self.client.post(
+            f"/api/cases/{cid}/intake/audio",
+            files={"file": ("big.webm", b"\x1a\x45\xdf\xa3" + b"\x00" * (8 * 1024 * 1024 + 5), "audio/webm")},
+        )
+        self.assertEqual(big.status_code, 413)
+
+        mocked_intake = IncidentIntake(
+            worker_name="Ramesh",
+            severity="serious",
+            transcript_text="रमेश का दाहिना हाथ मशीन में आ गया।",
+            questions_hi=["उम्र क्या है?"],
+        )
+        with (
+            patch("app.main._get_gemini", return_value=MagicMock()),
+            patch("app.main.process_audio_intake", return_value=mocked_intake),
+            patch.object(main_mod.store, "save_policy_pdf") as mock_gcs_upload,
+        ):
+            ok = self.client.post(
+                f"/api/cases/{cid}/intake/audio",
+                files={"file": ("clip.webm", b"\x1a\x45\xdf\xa3" + b"\x01" * 40, "audio/webm")},
+            )
+            self.assertEqual(ok.status_code, 200)
+            mock_gcs_upload.assert_not_called()
+            self.assertEqual(ok.json()["intake"]["worker_name"], "Ramesh")
+            self.assertEqual(ok.json()["intake"]["transcript_text"], "रमेश का दाहिना हाथ मशीन में आ गया।")
+        self.assertEqual(self.client.delete(f"/api/cases/{cid}").status_code, 200)
+
+    def test_pdf_dossier_export_and_broker_share_pin_flow(self) -> None:
+        import io
+        from pypdf import PdfReader
+
+        cid = self.client.post("/api/cases").json()["case_id"]
+        self.assertEqual(self.client.get(f"/api/cases/{cid}/draft.pdf").status_code, 400)
+
+        rec = main_mod.store.get_case(cid)
+        rec.policy = _sample_policy_obj()
+        rec.intake = IncidentIntake(
+            worker_name="Suresh",
+            job_role="Machine operator",
+            accident_date="2026-12-18",
+            on_premises=True,
+            severity="serious",
+            expected_days_off=30,
+        )
+        rec.checks = CoverageVerdict(
+            coverage="likely_covered",
+            stop_wc_flow=False,
+            headline_hi="संभवतः कवर है",
+            reasoning_hi="कवर",
+            reasoning_en="Covered under operative clause.",
+            deadlines=[
+                DeadlineItem(
+                    label_en="Written notice to insurer",
+                    label_hi="बीमा कंपनी सूचना",
+                    due_date="2026-12-25",
+                    days_remaining=6,
+                    urgent=True,
+                    source="Policy p.4",
+                )
+            ],
+        )
+        rec.claim_file = ClaimPack(
+            intimation_letter_en="DRAFT ONLY — REVIEW WITH BROKER\n\nDear Sir/Madam,\nTest letter body.",
+            owner_summary_hi=["1", "2", "3", "4", "5"],
+            document_checklist=[DocumentItem(doc_en="Policy Schedule", doc_hi="पॉलिसी", checked=True)],
+            accident_register_hi=build_accident_register_hi(rec.policy, rec.intake),
+        )
+        main_mod.store.save_case(rec)
+
+        pdf_resp = self.client.get(f"/api/cases/{cid}/draft.pdf")
+        self.assertEqual(pdf_resp.status_code, 200)
+        self.assertEqual(pdf_resp.headers.get("content-type"), "application/pdf")
+        reader = PdfReader(io.BytesIO(pdf_resp.content))
+        self.assertGreaterEqual(len(reader.pages), 3)
+        for page in reader.pages:
+            self.assertIn("DRAFT ONLY", page.extract_text() or "")
+
+        # Broker Share PIN flow
+        share_resp = self.client.post(f"/api/cases/{cid}/share")
+        self.assertEqual(share_resp.status_code, 200)
+        share_data = share_resp.json()
+        token = share_data["share_token"]
+        pin = share_data["pin"]
+
+        # Wrong PIN -> 403
+        wrong_pin = "0000" if pin != "0000" else "9999"
+        self.assertEqual(self.client.get(f"/api/share/{token}?pin={wrong_pin}").status_code, 403)
+        # Valid PIN -> 200 read-only snapshot
+        ok_share = self.client.get(f"/api/share/{token}?pin={pin}")
+        self.assertEqual(ok_share.status_code, 200)
+        self.assertTrue(ok_share.json()["read_only"])
+        self.assertEqual(ok_share.json()["policy"]["policy_number"], "WC/2026/DEMO/00417")
+
+        # Deleting the case revokes the share link
+        self.assertEqual(self.client.delete(f"/api/cases/{cid}").status_code, 200)
+        self.assertEqual(self.client.get(f"/api/share/{token}?pin={pin}").status_code, 404)
+
+    def test_service_worker_minifier_and_7_languages(self) -> None:
+        r_sw = self.client.get("/sw.js")
+        self.assertEqual(r_sw.status_code, 200)
+        self.assertIn("javascript", r_sw.headers.get("content-type", ""))
+        self.assertIn("no-cache", r_sw.headers.get("cache-control", ""))
+        self.assertIn("/api/", r_sw.text)
+
+        css_raw = Path("app/static/styles.css").read_text(encoding="utf-8")
+        js_raw = Path("app/static/app.js").read_text(encoding="utf-8")
+        self.assertLess(len(minify_css(css_raw)), len(css_raw))
+        self.assertLess(len(minify_js(js_raw)), len(js_raw))
+
+        html = Path("app/static/index.html").read_text(encoding="utf-8")
+        for tok in ('id="lang-more"', 'value="gu"', 'value="mr"', 'value="ta"', 'value="pa"', 'value="bn"', "broker-share-view", "broker-share-modal", "policy-health-card", "btn-record-audio"):
+            self.assertIn(tok, html)
+        for tok in ("btn-download-pdf", "btn-share-broker", "tab-register", "SPEECH_LOCALE"):
+            self.assertIn(tok, js_raw)
 
 
 if __name__ == "__main__":

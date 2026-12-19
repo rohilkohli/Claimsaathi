@@ -114,6 +114,14 @@ class IncidentIntake(BaseModel):
     esi_covered: bool | None = Field(
         default=None, description="True if worker has ESI card / ESIC coverage, False if explicitly not covered, None if unknown"
     )
+    is_contract_worker: bool | None = Field(
+        default=None,
+        description="True if worker is engaged through a contractor/labour agency, False if direct payroll employee, None if unknown",
+    )
+    transcript_text: str | None = Field(
+        default=None,
+        description="Original speech transcript when intake is submitted via voice clip",
+    )
     injury_description_en: str | None = Field(default=None, description="Concise factual English summary of the injury")
     hospital_name: str | None = Field(default=None, description="Hospital or clinic name if mentioned")
     suspected_factors: list[str] = Field(
@@ -283,6 +291,42 @@ class ClaimPack(BaseModel):
     document_checklist: list[DocumentItem] = Field(default_factory=list)
     authority_report: AuthorityReportDraft | None = None
     witness_statement_hi: str | None = None
+    accident_register_hi: str | None = None
+
+
+class PolicyHealthItem(BaseModel):
+    code: str
+    status: Literal["ok", "warning", "urgent"]
+    title_en: str
+    title_hi: str
+    detail_en: str
+    detail_hi: str
+    source: str
+
+
+class PolicyHealthReport(BaseModel):
+    overall_status: Literal["healthy", "attention", "action_needed"]
+    score: int
+    max_score: int
+    items: list[PolicyHealthItem] = Field(default_factory=list)
+
+
+class ShareCreateResponse(BaseModel):
+    share_token: str
+    pin: str
+    share_url: str
+    expires_at: str
+
+
+class SharedCaseView(BaseModel):
+    read_only: bool = True
+    expires_at: str
+    policy: PolicyExtraction | None = None
+    policy_health: PolicyHealthReport | None = None
+    intake: IncidentIntake | None = None
+    checks: CoverageVerdict | None = None
+    claim_file: ClaimPack | None = None
+    consistency_warnings: list[ConsistencyMismatch] = Field(default_factory=list)
 
 
 class IntakeTurn(BaseModel):
@@ -302,6 +346,7 @@ class CaseRecord(BaseModel):
     claim_file: ClaimPack | None = None
     scanned_docs: list[ExtractedDocPhoto] = Field(default_factory=list)
     consistency_warnings: list[ConsistencyMismatch] = Field(default_factory=list)
+    share_token: str | None = None
 
 
 class IntakeRequest(BaseModel):

@@ -11,6 +11,7 @@ from app.gemini_client import GeminiClient
 from app.rules_engine import (
     TOOL_DECLARATIONS,
     check_esi_route,
+    check_policy_coverage_guards,
     check_wage_and_category,
     compute_deadlines,
     execute_tool,
@@ -137,6 +138,7 @@ def run_coverage_check(
         claim_notice_days=claim_notice_days,
         claim_notice_page=claim_notice_page,
         reference_date=today_str,
+        injury_description=intake.injury_description_en,
     )
     docs_res = list_missing_docs(
         severity=intake.severity,
@@ -147,8 +149,18 @@ def run_coverage_check(
     )
 
     flags: list[RuleFlag] = [RuleFlag(**esi_res["flag"])]
+    seen_codes: set[str] = {flags[0].code}
     for f in deadlines_res["flags"]:
-        flags.append(RuleFlag(**f))
+        rf = RuleFlag(**f)
+        if rf.code not in seen_codes:
+            seen_codes.add(rf.code)
+            flags.append(rf)
+
+    for f in check_policy_coverage_guards(policy, intake):
+        rf = RuleFlag(**f)
+        if rf.code not in seen_codes:
+            seen_codes.add(rf.code)
+            flags.append(rf)
 
     wage_res = check_wage_and_category(
         job_role=intake.job_role,
@@ -156,7 +168,10 @@ def run_coverage_check(
         employee_categories=[c.model_dump() for c in policy.employee_categories] if policy else None,
     )
     for f in wage_res["flags"]:
-        flags.append(RuleFlag(**f))
+        rf = RuleFlag(**f)
+        if rf.code not in seen_codes:
+            seen_codes.add(rf.code)
+            flags.append(rf)
 
     deadlines = [DeadlineItem(**d) for d in deadlines_res["deadlines"]]
     missing_docs = [DocumentItem(**d) for d in docs_res["documents"]]
@@ -174,6 +189,9 @@ def run_coverage_check(
         stop_wc_flow = True
         if "ESIC" not in headline_hi and "ESI" not in headline_hi:
             headline_hi = "यह ESIC क्लेम है — WC पॉलिसी में नहीं जाएगा (धारा 73(3))"
+    elif "POLICY_PERIOD_OUTSIDE" in seen_codes and coverage == "likely_covered":
+        coverage = "likely_excluded"
+        stop_wc_flow = False
     elif deadlines_res["waiting_period_excluded"]:
         coverage = "likely_excluded"
         stop_wc_flow = False

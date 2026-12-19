@@ -107,3 +107,21 @@ Covers `rules_engine` thresholds (`3d`, `20d`, `21d`, `death`, leap-year `s.82(1
   gcloud builds submit --config=cloudbuild.yaml --project=geminisprint26del-4623 .
   ```
 - **Teardown**: [infra/teardown.sh](infra/teardown.sh) removes the Cloud Run service, Artifact Registry repo, Secret Manager secret, service account, and demo GCS objects (pass `--delete-bucket` to also remove the bucket). Alert policies were intentionally skipped for this temporary hackathon project.
+
+## Roadmap v2 Features (All 12 Implemented)
+1. **Contract Labour & Principal Employer Check (`s.85`)**: Deterministic flag when a contract worker is injured and no Contractor Extension is endorsed.
+2. **Fatal Lump-Sum Direct Deposit Warning (`s.81`)**: Urgent flag warning never to pay cash directly to a deceased worker's family.
+3. **Expanded Serious Injury Trigger (`s.73`)**: Triggers 7-day Competent Authority notice on death, `> 20` days off, or fracture/amputation/loss of sight/hearing/limb keywords.
+4. **Policy Period Validity & Medical Extension Audit**: Deterministically flags outside-period accidents (overriding `likely_covered` to `likely_excluded`) and checks Medical Expenses Extension status.
+5. **Printable Factory Accident Register (`OSH Draft`)**: New Step 4 tab with deterministic prefilled entry, Copy, and standalone Print mode.
+6. **Universal Voice Recording Fallback**: `POST /api/cases/{id}/intake/audio` (`MediaRecorder` -> `MODEL_FAST`, strictly in memory, `store=False`, `≤ 8 MB`, magic-byte validation).
+7. **7 Indian Languages**: Top selector supports **English, हिंदी, ગુજરાતી, मराठी, தமிழ், ਪੰਜਾਬੀ, বাংলা** with locale-aware voice & `speechSynthesis`.
+8. **Pre-Accident Policy Health Check**: `GET /api/cases/{id}/policy/health` scores active dates, contractor extension, medical extension, quote integrity, and low declared average wages (`< ₹12,000` advisory).
+9. **Multi-Page Watermarked PDF Dossier**: `GET /api/cases/{id}/draft.pdf` (`fpdf2`) exporting Cover + Verdict + Insurer Letter + conditional `s.73` Report + Witness Statement + Accident Register + Checklist with `DRAFT ONLY` watermark on every page.
+10. **Offline-First PWA Service Worker (`/sw.js`)**: Caches static app shell only; strictly bypasses `/api/*`.
+11. **Broker Review Handoff (24h Read-Only Link + PIN)**: `POST /api/cases/{id}/share` & `GET /api/share/{token}?pin=...` (`?share=<token>` UI) with SHA-256 PIN hashing and automatic revocation on session delete.
+12. **Performance 100 & CI/CD Hardening**: Pure-Python static CSS/JS minifier (`app/static_minifier.py`), non-blocking CSP-safe Google Fonts load, `max-age=2592000` static caching, and GitHub Actions workflow `.github/workflows/ci.yml` (`unittest` + `node --check` + `pip-audit`).
+
+### Production Upgrade Notes
+- On a non-temporary GCP project, grant `roles/datastore.user` to the Cloud Run service account so `CaseStore` persists directly in Firestore `(default)` instead of falling back to GCS JSON.
+- For multi-instance horizontal scaling beyond hackathon quotas, replace the in-memory `IPRateLimiter` with Redis/Memorystore or Cloud Armor rate-limiting rules.

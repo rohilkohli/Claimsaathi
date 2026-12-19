@@ -20,8 +20,46 @@ rules:
     triggers_on_death: true
     requires_on_premises: true
     source: "Code on Social Security, 2020, s.73"
-    summary_en: "Death or serious injury (disablement > 20 days) on the premises must be reported to the Competent Authority within 7 days."
-    summary_hi: "कार्यस्थल पर मृत्यु या गंभीर चोट (20 दिन से अधिक काम से छुट्टी) की सूचना 7 दिनों के भीतर सक्षम अधिकारी को देना अनिवार्य है।"
+    summary_en: "Death or serious injury (disablement > 20 days, fracture, amputation, or permanent loss of sight/hearing/limb) on the premises must be reported to the Competent Authority within 7 days."
+    summary_hi: "कार्यस्थल पर मृत्यु या गंभीर चोट (20 दिन से अधिक छुट्टी, फ्रैक्चर, अंग कटने या दृष्टि/श्रवण हानि) की सूचना 7 दिनों के भीतर सक्षम अधिकारी को देना अनिवार्य है।"
+    serious_injury_keywords:
+      - "fracture"
+      - "broken bone"
+      - "amputat"
+      - "loss of sight"
+      - "loss of vision"
+      - "loss of hearing"
+      - "loss of limb"
+      - "blind"
+      - "deaf"
+      - "permanent"
+      - "फ्रैक्चर"
+      - "हड्डी टूट"
+      - "अंग कट"
+      - "आंख की रोशनी"
+      - "सुनने की शक्ति"
+
+  contract_labour_liability:
+    source: "Code on Social Security, 2020, s.85"
+    summary_en: "Principal employer remains strictly liable for contract worker injuries unless a Contractor / Sub-Contractor Extension is endorsed on the WC policy."
+    summary_hi: "ठेकेदार के मजदूर को चोट लगने पर मुख्य नियोक्ता (Principal Employer) की कानूनी जिम्मेदारी बनी रहती है — पॉलिसी में Contractor Extension अवश्य जांचें।"
+
+  fatal_direct_settlement_prohibition:
+    source: "Code on Social Security, 2020, s.81"
+    summary_en: "Never pay cash compensation directly to a deceased worker's family; statutory lump-sum deposit must be made only with the Competent Authority."
+    summary_hi: "मृत्यु के मामले में परिवार को सीधे नकद पैसा न दें — कानून के तहत राशि केवल सक्षम अधिकारी (Competent Authority) के पास जमा की जानी चाहिए।"
+
+  policy_period_validity:
+    source: "Policy schedule p.1"
+    summary_en: "The accident date falls outside the policy period listed on the schedule. Confirm renewal or endorsement with your broker."
+    summary_hi: "दुर्घटना की तारीख पॉलिसी अवधि (Policy Period) के बाहर है — नवीनीकरण या एंडोर्समेंट ब्रोकर से तुरंत जांचें।"
+
+  medical_expenses_extension:
+    source: "Policy schedule p.1"
+    present_en: "Medical Expenses Extension is listed on the policy — itemized hospital and pharmacy bills should be retained."
+    present_hi: "पॉलिसी में Medical Expenses Extension शामिल दिखता है — अस्पताल व दवाइयों के पक्के बिल संभाल कर रखें।"
+    absent_en: "No Medical Expenses Extension was detected on the policy schedule — hospital bills may not be reimbursable unless added by endorsement."
+    absent_hi: "पॉलिसी शेड्यूल में Medical Expenses Extension नहीं दिखा — अस्पताल खर्च की भरपाई शायद शामिल न हो, ब्रोकर से पुष्टि करें।"
 
   claim_limitation:
     deadline_years: 2

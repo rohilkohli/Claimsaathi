@@ -151,6 +151,65 @@ def build_witness_statement_hi(
     return "\n".join(lines)
 
 
+def build_accident_register_hi(
+    policy: PolicyExtraction | None,
+    intake: IncidentIntake,
+) -> str:
+    """Build a deterministic printable Factory Accident Register entry (OSH compliance)."""
+    est_name = (policy.insured_name or "").strip() if policy else ""
+    est_addr = (policy.insured_address or "").strip() if policy else ""
+    est_line = ", ".join(p for p in (est_name, est_addr) if p) or "[to be filled]"
+    policy_line = (policy.policy_number or "").strip() if policy else ""
+    policy_line = policy_line or "[to be filled]"
+
+    worker_name = (intake.worker_name or "").strip() or "[to be filled]"
+    worker_age = f"{intake.worker_age} वर्ष" if intake.worker_age is not None else "[to be filled]"
+    job_role = (intake.job_role or "").strip() or "[to be filled]"
+    if intake.is_contract_worker is True or "contract_worker" in {f.lower() for f in intake.suspected_factors}:
+        emp_type = "ठेका मजदूर (Contract Labour — s.85 जांचें)"
+    elif intake.is_contract_worker is False:
+        emp_type = "स्थायी / सीधा कर्मचारी (Direct Payroll)"
+    else:
+        emp_type = "[to be filled] (सीधा / ठेकेदार)"
+
+    acc_date = _format_dd_mm_yyyy(intake.accident_date)
+    acc_time = (intake.accident_time or "").strip() or "[to be filled]"
+    hospital = (intake.hospital_name or "").strip() or "[to be filled]"
+    injury = (intake.injury_description_en or "").strip() or "[to be filled]"
+    if intake.on_premises is True:
+        place = est_line
+    elif intake.on_premises is False:
+        place = "[to be filled] (परिसर के बाहर)"
+    else:
+        place = "[to be filled]"
+
+    lines = [
+        "ड्राफ्ट (DRAFT) — फैक्ट्री दुर्घटना रजिस्टर प्रविष्टि (OSH / श्रम निरीक्षण रिकॉर्ड)। जमा करने से पहले ब्रोकर / कंप्लायंस सलाहकार से जांच लें।",
+        "",
+        "दुर्घटना रजिस्टर (Factory Accident Register Entry)",
+        f"स्थापना / कारखाना (Establishment): {est_line}",
+        f"पॉलिसी नंबर (Policy No.): {policy_line}   |   रजिस्टर क्रम संख्या (Sl. No.): [to be filled]",
+        "",
+        f"1. दुर्घटना की तारीख: {acc_date}   |   समय: {acc_time}",
+        f"2. घायल कर्मचारी का नाम: {worker_name}   |   उम्र: {worker_age}",
+        f"3. पद / विभाग (Department & Role): {job_role}",
+        f"4. रोजगार का प्रकार (Employment Type): {emp_type}",
+        f"5. घटना का सटीक स्थान / मशीन (Place/Machine): {place}",
+        f"6. चोट का विवरण (Nature of Injury): {injury}",
+        f"7. प्राथमिक उपचार / अस्पताल (Hospital): {hospital}",
+        f"8. संभावित कार्य-अवकाश (Days Off Work): {intake.expected_days_off if intake.expected_days_off is not None else '[to be filled]'}",
+        "9. प्रत्यक्षदर्शी / गवाह का नाम (Witness Name): [to be filled]",
+        "10. तुरंत की गई कार्रवाई (First Aid / Safety Action): [to be filled]",
+        "11. सक्षम अधिकारी को सूचना की तारीख व संदर्भ (s.73 Notice Ref., यदि लागू हो): [to be filled]",
+        "",
+        "नोट: मृत्यु या गंभीर चोट (>20 दिन छुट्टी / फ्रैक्चर) होने पर 7 दिन के भीतर सक्षम अधिकारी को सूचना अनिवार्य है (Code on Social Security, 2020, s.73)।",
+        "",
+        "प्रविष्टि तारीख: [to be filled]          सुरक्षा अधिकारी / सुपरवाइजर: ________________________",
+        "फैक्ट्री मैनेजर / नियोक्ता के हस्ताक्षर (Manager Signature): ________________________",
+    ]
+    return "\n".join(lines)
+
+
 def generate_claim_pack(
     *,
     policy: PolicyExtraction | None,
@@ -240,4 +299,5 @@ def generate_claim_pack(
         document_checklist=checklist,
         authority_report=authority_report,
         witness_statement_hi=build_witness_statement_hi(policy, intake),
+        accident_register_hi=build_accident_register_hi(policy, intake),
     )

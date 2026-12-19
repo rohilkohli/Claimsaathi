@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -72,6 +73,10 @@ class CaseStore:
     def _local_audio_path(self, case_id: str) -> Path:
         self.settings.local_store_dir.mkdir(parents=True, exist_ok=True)
         return self.settings.local_store_dir / f"{case_id}_summary.wav"
+
+    def _local_share_path(self, token: str) -> Path:
+        self.settings.local_store_dir.mkdir(parents=True, exist_ok=True)
+        return self.settings.local_store_dir / f"share_{token}.json"
 
     def create_case(self, case_id: str) -> CaseRecord:
         now = datetime.now(timezone.utc).isoformat()
@@ -209,7 +214,111 @@ class CaseStore:
         except Exception:
             pass
 
+    def save_share(self, token: str, payload: dict[str, Any], ttl_hours: int = 24) -> None:
+        now_dt = datetime.now(timezone.utc)
+        fs = self._get_firestore()
+        if fs is not None:
+            try:
+                fs_payload = dict(payload)
+                fs_payload["expire_at"] = now_dt + timedelta(hours=ttl_hours)
+                fs.collection("shares").document(token).set(fs_payload)
+                return
+            except (PermissionDenied, Forbidden) as exc:
+                self._firestore_disabled = True
+                self._log_backend_once("gcs_json_fallback", type(exc).__name__)
+            except DefaultCredentialsError as exc:
+                self._firestore_disabled = True
+                self._log_backend_once("no_firestore_creds", type(exc).__name__)
+
+        bucket = self._get_bucket()
+        if bucket is not None:
+            try:
+                blob = bucket.blob(f"shares/{token}.json")
+                blob.upload_from_string(
+                    json.dumps(payload),
+                    content_type="application/json",
+                )
+                return
+            except (PermissionDenied, Forbidden, DefaultCredentialsError, Exception) as exc:
+                self._gcs_disabled = True
+                self._log_backend_once("local_tmp_fallback", type(exc).__name__)
+
+        self._local_share_path(token).write_text(json.dumps(payload), encoding="utf-8")
+
+    def get_share(self, token: str) -> dict[str, Any] | None:
+        data: dict[str, Any] | None = None
+        fs = self._get_firestore()
+        if fs is not None:
+            try:
+                snap = fs.collection("shares").document(token).get()
+                if snap.exists:
+                    raw = snap.to_dict() or {}
+                    raw.pop("expire_at", None)
+                    data = raw
+            except (PermissionDenied, Forbidden) as exc:
+                self._firestore_disabled = True
+                self._log_backend_once("gcs_json_fallback", type(exc).__name__)
+            except DefaultCredentialsError as exc:
+                self._firestore_disabled = True
+                self._log_backend_once("no_firestore_creds", type(exc).__name__)
+
+        if data is None:
+            bucket = self._get_bucket()
+            if bucket is not None:
+                try:
+                    blob = bucket.blob(f"shares/{token}.json")
+                    if blob.exists():
+                        data = json.loads(blob.download_as_text(encoding="utf-8"))
+                except (PermissionDenied, Forbidden, DefaultCredentialsError, Exception) as exc:
+                    self._gcs_disabled = True
+                    self._log_backend_once("local_tmp_fallback", type(exc).__name__)
+
+        if data is None:
+            local_path = self._local_share_path(token)
+            if local_path.exists():
+                data = json.loads(local_path.read_text(encoding="utf-8"))
+
+        if not data:
+            return None
+
+        expires_at = data.get("expires_at")
+        if expires_at:
+            try:
+                exp_dt = datetime.fromisoformat(str(expires_at).replace("Z", "+00:00"))
+                if datetime.now(timezone.utc) > exp_dt:
+                    self.delete_share(token)
+                    return None
+            except ValueError:
+                return None
+        return data
+
+    def delete_share(self, token: str) -> None:
+        fs = self._get_firestore()
+        if fs is not None:
+            try:
+                fs.collection("shares").document(token).delete()
+            except Exception:
+                pass
+        bucket = self._get_bucket()
+        if bucket is not None:
+            try:
+                blob = bucket.blob(f"shares/{token}.json")
+                if blob.exists():
+                    blob.delete()
+            except Exception:
+                pass
+        local_path = self._local_share_path(token)
+        try:
+            if local_path.exists():
+                local_path.unlink()
+        except Exception:
+            pass
+
     def delete_case(self, case_id: str) -> None:
+        existing = self.get_case(case_id)
+        if existing and existing.share_token:
+            self.delete_share(existing.share_token)
+
         fs = self._get_firestore()
         if fs is not None:
             try:

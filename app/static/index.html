@@ -16,10 +16,6 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Noto+Sans+Devanagari:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap"
-    rel="stylesheet"
-  />
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
@@ -66,6 +62,15 @@
           <div class="lang-switch" role="group" aria-label="Language selection">
             <button id="lang-en" class="lang-btn" type="button" aria-pressed="true" data-lang="en">EN</button>
             <button id="lang-hi" class="lang-btn" type="button" aria-pressed="false" data-lang="hi" lang="hi">हिंदी</button>
+            <label for="lang-more" class="sr-only">More Indian languages</label>
+            <select id="lang-more" class="lang-select" aria-label="More Indian languages">
+              <option value="">More…</option>
+              <option value="gu" lang="gu">ગુજરાતી</option>
+              <option value="mr" lang="mr">मराठी</option>
+              <option value="ta" lang="ta">தமிழ்</option>
+              <option value="pa" lang="pa">ਪੰਜਾਬੀ</option>
+              <option value="bn" lang="bn">বাংলা</option>
+            </select>
           </div>
 
           <div class="a11y-wrap">
@@ -444,6 +449,7 @@
         <p id="policy-empty" class="empty-hint" data-i18n="s1_empty">Select a policy PDF above or click Load Sample Policy to inspect clauses instantly.</p>
 
         <div id="policy-loading" class="loading-card hidden" aria-live="polite"></div>
+        <div id="policy-health-card" class="health-audit-card hidden no-print"></div>
         <div id="policy-result" class="result-box hidden"></div>
       </section>
 
@@ -464,6 +470,10 @@
               <line class="eq-bar eb-5" x1="24" y1="9" x2="24" y2="13"></line>
             </svg>
             <span class="voice-label" data-i18n="s2_voice_btn">Speak Incident Details</span>
+          </button>
+          <button id="btn-record-audio" class="btn-outline btn-full mt-8" type="button" aria-pressed="false">
+            <span aria-hidden="true">🎙</span>
+            <span id="record-audio-label" data-i18n="s2_record_clip">Record Audio Clip (Universal Fallback)</span>
           </button>
           <p id="voice-hint" class="voice-hint" data-i18n="s2_voice_hint">You can pause while speaking and mix Hindi &amp; English freely.</p>
         </div>
@@ -538,13 +548,31 @@
       <section id="step-4" class="screen card hidden" aria-labelledby="heading-step-4">
         <div class="card-head">
           <h2 id="heading-step-4" class="step-heading" tabindex="-1" data-i18n="s4_heading">4. Draft Claim Pack</h2>
-          <p class="step-sub" data-i18n="s4_sub">5-line Hindi summary with audio, insurer letter, authority report, witness form, and document checklist.</p>
+          <p class="step-sub" data-i18n="s4_sub">5-line Hindi summary with audio, insurer letter, authority report, witness form, accident register, and checklist.</p>
         </div>
 
         <p id="draft-empty" class="empty-hint" data-i18n="s4_empty">Click Generate Claim Pack below to prepare all draft letters, witness template, and checklist.</p>
 
         <div id="draft-loading" class="loading-card hidden" aria-live="polite"></div>
         <div id="draft-result" class="result-box hidden"></div>
+      </section>
+
+      <!-- READ-ONLY BROKER REVIEW VIEW (?share=<token>) -->
+      <section id="broker-share-view" class="screen card hidden" aria-labelledby="heading-broker-share">
+        <div class="card-head">
+          <span class="source-pill pill-law">READ-ONLY BROKER REVIEW · DRAFT ONLY</span>
+          <h2 id="heading-broker-share" class="step-heading mt-8" tabindex="-1">Broker Claim Dossier Review</h2>
+          <p class="step-sub">Enter the 4-digit PIN shared by the factory owner to inspect verified quotes, deadlines, flags, and draft letters. This link cannot edit or delete data.</p>
+        </div>
+        <form id="broker-pin-form" class="share-pin-form">
+          <label class="field-label" for="broker-pin-input">4-Digit Access PIN</label>
+          <div class="share-pin-row">
+            <input id="broker-pin-input" type="password" inputmode="numeric" maxlength="6" pattern="[0-9]{4,6}" placeholder="1234" required />
+            <button id="btn-broker-unlock" class="btn-primary" type="submit">Unlock Dossier</button>
+          </div>
+          <p id="broker-share-error" class="share-error hidden" role="alert"></p>
+        </form>
+        <div id="broker-share-content" class="result-box hidden mt-16"></div>
       </section>
 
       <!-- STICKY BOTTOM ACTION BAR (Steps 1-4) -->
@@ -642,6 +670,30 @@
       </ul>
       <div class="modal-actions">
         <button id="btn-close-shortcuts" class="btn-primary" type="button" data-i18n="sc_close">Done</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Native accessible broker share modal -->
+  <dialog id="broker-share-modal" class="app-modal no-print" aria-labelledby="share-modal-title">
+    <div class="modal-body">
+      <h2 id="share-modal-title" class="modal-title" data-i18n="share_modal_title">Read-Only Broker Share Link (24h)</h2>
+      <p class="modal-desc" data-i18n="share_modal_desc">Share both the link and 4-digit PIN with your insurance broker. They can review the dossier without editing or deleting your case.</p>
+      <div class="share-creds-box">
+        <div class="share-cred-row">
+          <span class="k">Share URL</span>
+          <input id="share-url-output" type="text" readonly />
+          <button id="btn-copy-share-url" class="btn-secondary" type="button">Copy Link</button>
+        </div>
+        <div class="share-cred-row mt-8">
+          <span class="k">4-Digit PIN</span>
+          <strong id="share-pin-output" class="share-pin-code font-mono">----</strong>
+          <button id="btn-copy-share-pin" class="btn-secondary" type="button">Copy PIN</button>
+        </div>
+        <p id="share-expiry-note" class="hint mt-8"></p>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-close-share-modal" class="btn-primary" type="button">Done</button>
       </div>
     </div>
   </dialog>

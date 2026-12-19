@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
+import hashlib
+import hmac
+import re
+import secrets
 import time
 import uuid
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, File, HTTPException, Request, UploadFile
+from fastapi import Depends, FastAPI, File, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -24,15 +29,27 @@ from app.doc_photo import (
 )
 from app.drafter import generate_claim_pack
 from app.gemini_client import GeminiCallError, GeminiClient
-from app.intake import process_intake
+from app.intake import MAX_AUDIO_BYTES, detect_audio_mime, process_audio_intake, process_intake
 from app.logging_utils import log_event
+from app.pdf_export import build_claim_dossier_pdf
 from app.policy_reader import read_policy_pdf
 from app.rate_limit import IPRateLimiter
-from app.schemas import CaseRecord, CheckRequest, IntakeRequest, IntakeTurn
+from app.rules_engine import audit_policy_health
+from app.schemas import (
+    CaseRecord,
+    CheckRequest,
+    IntakeRequest,
+    IntakeTurn,
+    PolicyHealthReport,
+    ShareCreateResponse,
+    SharedCaseView,
+)
+from app.static_minifier import get_minified_asset
 from app.store import CaseStore
 from app.tts import synthesize_hindi_summary
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
+_SHARE_TOKEN_RE = re.compile(r"^[A-Za-z0-9_-]{16,64}$")
 
 settings: Settings = get_settings()
 store = CaseStore(settings)
@@ -41,8 +58,32 @@ rate_limiter = IPRateLimiter(
     window_seconds=settings.rate_limit_window_seconds,
 )
 
-app = FastAPI(title="ClaimSaathi", version="0.1.0")
+app = FastAPI(title="ClaimSaathi", version="0.2.0")
 app.add_middleware(GZipMiddleware, minimum_size=500)
+
+
+@app.get("/static/styles.css", include_in_schema=False)
+def serve_minified_css() -> Response:
+    target = STATIC_DIR / "styles.css"
+    content = get_minified_asset(str(target), target.stat().st_mtime_ns, "css")
+    return Response(
+        content=content,
+        media_type="text/css; charset=utf-8",
+        headers={"Cache-Control": "public, max-age=2592000"},
+    )
+
+
+@app.get("/static/app.js", include_in_schema=False)
+def serve_minified_js() -> Response:
+    target = STATIC_DIR / "app.js"
+    content = get_minified_asset(str(target), target.stat().st_mtime_ns, "js")
+    return Response(
+        content=content,
+        media_type="application/javascript; charset=utf-8",
+        headers={"Cache-Control": "public, max-age=2592000"},
+    )
+
+
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 
@@ -97,7 +138,9 @@ async def privacy_access_log(request: Request, call_next):
 
     # Differentiated caching policy
     if path.startswith("/static/") or path == "/favicon.ico":
-        response.headers.setdefault("Cache-Control", "public, max-age=86400")
+        response.headers.setdefault("Cache-Control", "public, max-age=2592000")
+    elif path == "/sw.js":
+        response.headers["Cache-Control"] = "no-cache"
     elif path.startswith("/api/"):
         response.headers["Cache-Control"] = "no-store"
 
@@ -125,6 +168,15 @@ def serve_favicon() -> FileResponse:
 @app.get("/robots.txt", include_in_schema=False)
 def serve_robots() -> Response:
     return Response("User-agent: *\nAllow: /\n", media_type="text/plain")
+
+
+@app.get("/sw.js", include_in_schema=False)
+def serve_service_worker() -> FileResponse:
+    return FileResponse(
+        STATIC_DIR / "sw.js",
+        media_type="application/javascript",
+        headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"},
+    )
 
 
 @app.get("/health")
@@ -388,6 +440,10 @@ async def upload_document_photo(
         record.claim_file.witness_statement_hi = fill_letter_gaps(
             record.claim_file.witness_statement_hi, photo_facts, record.intake
         )
+    if record.claim_file.accident_register_hi:
+        record.claim_file.accident_register_hi = fill_letter_gaps(
+            record.claim_file.accident_register_hi, photo_facts, record.intake
+        )
 
     record.consistency_warnings = check_doc_consistency(
         record.intake, record.scanned_docs, record.intake_turns
@@ -395,6 +451,158 @@ async def upload_document_photo(
     store.save_case(record)
     log_event("doc_photo_scanned", case_id=record.case_id, status=photo_facts.doc_type)
     return record
+
+
+@app.get("/api/cases/{case_id}/policy/health", response_model=PolicyHealthReport)
+def get_policy_health(
+    case_id: str,
+    reference_date: str | None = Query(default=None),
+) -> PolicyHealthReport:
+    record = _get_case_or_404(case_id)
+    if record.policy is None:
+        raise HTTPException(status_code=400, detail="Please upload a policy PDF first.")
+    return audit_policy_health(record.policy, reference_date=reference_date)
+
+
+@app.post("/api/cases/{case_id}/intake/audio", response_model=CaseRecord)
+async def submit_audio_intake(
+    case_id: str,
+    file: UploadFile = File(...),
+    reference_date: str | None = Query(default=None),
+    _: None = Depends(_enforce_rate_limit),
+) -> CaseRecord:
+    record = _get_case_or_404(case_id)
+    # Process audio strictly in memory; never write to GCS or disk.
+    audio_bytes = await file.read(MAX_AUDIO_BYTES + 1)
+    if len(audio_bytes) > MAX_AUDIO_BYTES:
+        raise HTTPException(status_code=413, detail="Audio clip exceeds 8 MB limit.")
+    mime_type = detect_audio_mime(audio_bytes)
+    if mime_type is None:
+        raise HTTPException(
+            status_code=400,
+            detail="Only WebM, Ogg, WAV, MP4/M4A, or MP3 audio clips are accepted.",
+        )
+
+    try:
+        intake = process_audio_intake(
+            audio_bytes,
+            mime_type,
+            prior_intake=record.intake,
+            prior_turns=record.intake_turns,
+            reference_date=reference_date,
+            case_id=record.case_id,
+            gemini=_get_gemini(),
+            settings=settings,
+        )
+    except GeminiCallError as exc:
+        raise HTTPException(status_code=502, detail="AI service temporarily unavailable.") from exc
+    finally:
+        del audio_bytes
+
+    record.intake = intake
+    transcript = (intake.transcript_text or "").strip() or "[Voice clip processed]"
+    record.intake_turns.append(IntakeTurn(role="owner", text=transcript))
+    if intake.questions_hi:
+        record.intake_turns.append(
+            IntakeTurn(role="assistant", text=" | ".join(intake.questions_hi))
+        )
+    store.save_case(record)
+    log_event("intake_audio_processed", case_id=record.case_id, status="ok")
+    return record
+
+
+@app.get("/api/cases/{case_id}/draft.pdf")
+def download_draft_pdf(case_id: str) -> Response:
+    record = _get_case_or_404(case_id)
+    if record.claim_file is None:
+        raise HTTPException(status_code=400, detail="Please generate the draft claim file first.")
+    pdf_bytes = build_claim_dossier_pdf(record)
+    log_event("draft_pdf_exported", case_id=record.case_id, status="ok")
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": 'attachment; filename="claimsaathi-claim-dossier.pdf"'},
+    )
+
+
+def _hash_share_pin(token: str, pin: str) -> str:
+    return hashlib.sha256(f"{token}:{pin}".encode("utf-8")).hexdigest()
+
+
+@app.post("/api/cases/{case_id}/share", response_model=ShareCreateResponse)
+def create_broker_share(
+    case_id: str,
+    request: Request,
+    _: None = Depends(_enforce_rate_limit),
+) -> ShareCreateResponse:
+    record = _get_case_or_404(case_id)
+    if record.policy is None and record.intake is None:
+        raise HTTPException(status_code=400, detail="Add policy or incident details before sharing.")
+
+    if record.share_token:
+        store.delete_share(record.share_token)
+
+    token = secrets.token_urlsafe(18)
+    pin = f"{secrets.randbelow(10000):04d}"
+    expires_at = (datetime.now(timezone.utc) + timedelta(hours=settings.ttl_hours)).isoformat()
+
+    store.save_share(
+        token,
+        {
+            "case_id": record.case_id,
+            "pin_hash": _hash_share_pin(token, pin),
+            "expires_at": expires_at,
+        },
+        ttl_hours=settings.ttl_hours,
+    )
+    record.share_token = token
+    store.save_case(record)
+    log_event("broker_share_created", case_id=record.case_id, status="ok")
+
+    base_url = str(request.base_url).rstrip("/")
+    return ShareCreateResponse(
+        share_token=token,
+        pin=pin,
+        share_url=f"{base_url}/?share={token}",
+        expires_at=expires_at,
+    )
+
+
+@app.get("/api/share/{share_token}", response_model=SharedCaseView)
+def get_broker_share(
+    share_token: str,
+    pin: str = Query(min_length=4, max_length=6),
+    _: None = Depends(_enforce_rate_limit),
+) -> SharedCaseView:
+    if not _SHARE_TOKEN_RE.match(share_token):
+        raise HTTPException(status_code=400, detail="Invalid share token format.")
+
+    share_doc = store.get_share(share_token)
+    if not share_doc:
+        raise HTTPException(status_code=404, detail="Share link expired or not found.")
+
+    expected_hash = str(share_doc.get("pin_hash") or "")
+    provided_hash = _hash_share_pin(share_token, pin.strip())
+    if not expected_hash or not hmac.compare_digest(expected_hash, provided_hash):
+        raise HTTPException(status_code=403, detail="Incorrect 4-digit PIN.")
+
+    case_id = str(share_doc.get("case_id") or "")
+    record = store.get_case(case_id)
+    if record is None:
+        store.delete_share(share_token)
+        raise HTTPException(status_code=404, detail="Shared case no longer exists.")
+
+    health = audit_policy_health(record.policy) if record.policy else None
+    return SharedCaseView(
+        read_only=True,
+        expires_at=str(share_doc.get("expires_at") or ""),
+        policy=record.policy,
+        policy_health=health,
+        intake=record.intake,
+        checks=record.checks,
+        claim_file=record.claim_file,
+        consistency_warnings=record.consistency_warnings,
+    )
 
 
 @app.delete("/api/cases/{case_id}")

@@ -316,7 +316,18 @@
       dr_tab_insurer: "📄 Insurer Letter",
       dr_tab_auth: "🏛 Authority Report",
       dr_tab_witness: "✍ Witness Form",
+      dr_tab_register: "📒 Accident Register",
       dr_tab_checklist: "✅ Checklist",
+      dr_register_title: "Factory Accident Register Entry (OSH Draft)",
+      dr_register_sub: "Printable record for Inspector-cum-Facilitator audits.",
+      dr_register_copy: "Copy Register Entry",
+      dr_register_print: "Print Register Entry",
+      dr_pdf: "Download PDF (.pdf)",
+      dr_share_broker: "Share with Broker (24h)",
+      s2_record_clip: "Record Audio Clip (Universal Fallback)",
+      s2_record_stop: "Stop & Process Audio",
+      share_modal_title: "Read-Only Broker Share Link (24h)",
+      share_modal_desc: "Share both the link and 4-digit PIN with your insurance broker. They can review the dossier without editing or deleting your case.",
       dr_insurer_title: "Draft Insurer Intimation Letter",
       dr_auth_title: "Competent Authority Report Draft (s.73)",
       dr_auth_copy: "Copy Authority Report",
@@ -548,7 +559,18 @@
       dr_tab_insurer: "📄 बीमा पत्र",
       dr_tab_auth: "🏛 सक्षम अधिकारी पत्र",
       dr_tab_witness: "✍ गवाह बयान",
+      dr_tab_register: "📒 दुर्घटना रजिस्टर",
       dr_tab_checklist: "✅ चेकलिस्ट",
+      dr_register_title: "फैक्ट्री दुर्घटना रजिस्टर (प्रिंटेबल ड्राफ्ट)",
+      dr_register_sub: "श्रम निरीक्षण (OSH) रिकॉर्ड के लिए भरकर सुरक्षित रखें।",
+      dr_register_copy: "रजिस्टर प्रविष्टि कॉपी करें",
+      dr_register_print: "रजिस्टर प्रिंट करें",
+      dr_pdf: "PDF डाउनलोड (.pdf)",
+      dr_share_broker: "🔗 ब्रोकर लिंक (24h PIN)",
+      s2_record_clip: "ऑडियो रिकॉर्ड करें (यूनिवर्सल विकल्प)",
+      s2_record_stop: "रिकॉर्डिंग रोकें व भेजें",
+      share_modal_title: "ब्रोकर समीक्षा लिंक (24 घंटे · केवल पढ़ने के लिए)",
+      share_modal_desc: "अपने ब्रोकर को यह लिंक और 4 अंकों का PIN दोनों भेजें। वे कुछ बदल या मिटा नहीं सकेंगे।",
       dr_insurer_title: "बीमा कंपनी को सूचना पत्र",
       dr_auth_title: "सक्षम अधिकारी (Competent Authority) रिपोर्ट",
       dr_auth_copy: "अधिकारी रिपोर्ट कॉपी करें",
@@ -578,9 +600,141 @@
       stages_draft: ["पत्र लिखा जा रहा है…", "5-लाइन हिंदी सारांश बन रहा है…", "गवाह का बयान और चेकलिस्ट तैयार हो रही है…"],
       stages_photo: ["फोटो मेमोरी में पढ़ी जा रही है (सेव नहीं होती)…", "तारीख, अस्पताल और चोट मिलाई जा रही है…"],
     },
+    gu: {
+      brand_sub: "MSME WC સહાયક",
+      top_test_btn: "પ્રોડક્ટ ટેસ્ટ કરો",
+      hero_title: "કામકાજની ઈજામાંથી 2 મિનિટમાં ચકાસાયેલ WC ક્લેમ ફાઇલ બનાવો.",
+      hero_desc: "પોલિસી PDF અપલોડ કરો, હિન્દી/ગુજરાતી/અંગ્રેજીમાં ઘટના જણાવો અને કાનૂની સમય-મર્યાદા તથા બ્રોકર-તૈયાર ડ્રાફ્ટ મેળવો.",
+      hero_cta_demo: "લાઈવ ડેમો શરૂ કરો",
+      hero_cta_upload: "પોલિસી PDF અપલોડ કરો",
+      step_1_short: "પોલિસી",
+      step_2_short: "ઘટના",
+      step_3_short: "તપાસ",
+      step_4_short: "ક્લેમ ફાઇલ",
+      s1_heading: "1. પોલિસી તપાસ અને ક્વોટ ચકાસણી",
+      s2_heading: "2. ઘટનાની વિગત (અવાજ અથવા લખાણ)",
+      s2_voice_btn: "ઘટના બોલીને જણાવો",
+      s2_record_clip: "ઓડિયો ક્લિપ રેકોર્ડ કરો",
+      s3_heading: "3. કાનૂની અને પોલિસી તપાસ",
+      s4_heading: "4. ડ્રાફ્ટ ક્લેમ ફાઇલ",
+      nav_back: "પાછળ",
+      nav_read_policy: "પોલિસી PDF વાંચો",
+      nav_submit_intake: "ઘટના મોકલો",
+      nav_run_checks: "તપાસ ચલાવો",
+      nav_gen_draft: "ક્લેમ ફાઇલ બનાવો",
+      lang_switched: "ભાષા ગુજરાતીમાં બદલાઈ ગઈ.",
+    },
+    mr: {
+      brand_sub: "MSME WC मदतनीस",
+      top_test_btn: "प्रॉडक्ट तपासा",
+      hero_title: "कामावरील अपघातानंतर 2 मिनिटांत प्रमाणित WC क्लेम फाइल तयार करा.",
+      hero_desc: "पॉलिसी PDF अपलोड करा, मराठी/हिंदी/इंग्रजीत घटना सांगा आणि कायदेशीर मुदती व ब्रोकरसाठी ड्राफ्ट मिळवा.",
+      hero_cta_demo: "लाईव्ह डेमो सुरू करा",
+      hero_cta_upload: "पॉलिसी PDF अपलोड करा",
+      step_1_short: "पॉलिसी",
+      step_2_short: "घटना",
+      step_3_short: "तपासणी",
+      step_4_short: "क्लेम फाइल",
+      s1_heading: "1. पॉलिसी तपासणी आणि कोट पडताळणी",
+      s2_heading: "2. घटनेची माहिती (आवाज किंवा मजकूर)",
+      s2_voice_btn: "बोलून घटना सांगा",
+      s2_record_clip: "ऑडिओ क्लिप रेकॉर्ड करा",
+      s3_heading: "3. कायदेशीर व पॉलिसी तपासणी",
+      s4_heading: "4. ड्राफ्ट क्लेम फाइल",
+      nav_back: "मागे",
+      nav_read_policy: "पॉलिसी PDF वाचा",
+      nav_submit_intake: "घटना पाठवा",
+      nav_run_checks: "तपासणी करा",
+      nav_gen_draft: "क्लेम फाइल तयार करा",
+      lang_switched: "भाषा मराठीत बदलली आहे.",
+    },
+    ta: {
+      brand_sub: "MSME WC உதவியாளர்",
+      top_test_btn: "தயாரிப்பைச் சோதிக்கவும்",
+      hero_title: "பணியிட விபத்திலிருந்து 2 நிமிடங்களில் சரிபார்க்கப்பட்ட WC கோரிக்கை கோப்பை உருவாக்கவும்.",
+      hero_desc: "பாலிசி PDF பதிவேற்றவும், தமிழ்/இந்தி/ஆங்கிலத்தில் விபத்தை விவரிக்கவும், சட்டக் காலக்கெடு மற்றும் வரைவு கடிதங்களைப் பெறவும்.",
+      hero_cta_demo: "நேரடி டெமோவைத் தொடங்குக",
+      hero_cta_upload: "பாலிசி PDF பதிவேற்றவும்",
+      step_1_short: "பாலிசி",
+      step_2_short: "விபத்து",
+      step_3_short: "சரிபார்ப்பு",
+      step_4_short: "கோரிக்கை கோப்பு",
+      s1_heading: "1. பாலிசி மதிப்பாய்வு மற்றும் மேற்கோள் சரிபார்ப்பு",
+      s2_heading: "2. விபத்து விவரம் (குரல் அல்லது உரை)",
+      s2_voice_btn: "பேசி விவரிக்கவும்",
+      s2_record_clip: "ஆடியோ பதிவு செய்க",
+      s3_heading: "3. சட்ட மற்றும் பாலிசி சரிபார்ப்பு",
+      s4_heading: "4. வரைவு கோரிக்கை கோப்பு",
+      nav_back: "பின்",
+      nav_read_policy: "பாலிசி PDF படிக்கவும்",
+      nav_submit_intake: "விபத்தைச் சமர்ப்பி",
+      nav_run_checks: "சரிபார்ப்பை இயக்கு",
+      nav_gen_draft: "கோப்பை உருவாக்கு",
+      lang_switched: "மொழி தமிழுக்கு மாற்றப்பட்டது.",
+    },
+    pa: {
+      brand_sub: "MSME WC ਸਹਾਇਕ",
+      top_test_btn: "ਪ੍ਰੋਡਕਟ ਟੈਸਟ ਕਰੋ",
+      hero_title: "ਕੰਮ ਦੀ ਸੱਟ ਤੋਂ 2 ਮਿੰਟਾਂ ਵਿੱਚ ਤਸਦੀਕਸ਼ੁਦਾ WC ਕਲੇਮ ਫਾਈਲ ਤਿਆਰ ਕਰੋ।",
+      hero_desc: "ਪਾਲਿਸੀ PDF ਅੱਪਲੋਡ ਕਰੋ, ਪੰਜਾਬੀ/ਹਿੰਦੀ/ਅੰਗਰੇਜ਼ੀ ਵਿੱਚ ਘਟਨਾ ਦੱਸੋ ਅਤੇ ਕਾਨੂੰਨੀ ਸਮਾਂ-ਸੀਮਾ ਤੇ ਬ੍ਰੋਕਰ ਡਰਾਫਟ ਪਾਓ।",
+      hero_cta_demo: "ਲਾਈਵ ਡੈਮੋ ਸ਼ੁਰੂ ਕਰੋ",
+      hero_cta_upload: "ਪਾਲਿਸੀ PDF ਅੱਪਲੋਡ ਕਰੋ",
+      step_1_short: "ਪਾਲਿਸੀ",
+      step_2_short: "ਘਟਨਾ",
+      step_3_short: "ਜਾਂਚ",
+      step_4_short: "ਕਲੇਮ ਫਾਈਲ",
+      s1_heading: "1. ਪਾਲਿਸੀ ਜਾਂਚ ਅਤੇ ਕੋਟ ਤਸਦੀਕ",
+      s2_heading: "2. ਘਟਨਾ ਦਾ ਵੇਰਵਾ (ਆਵਾਜ਼ ਜਾਂ ਲਿਖਤ)",
+      s2_voice_btn: "ਬੋਲ ਕੇ ਘਟਨਾ ਦੱਸੋ",
+      s2_record_clip: "ਆਡੀਓ ਕਲਿਪ ਰਿਕਾਰਡ ਕਰੋ",
+      s3_heading: "3. ਕਾਨੂੰਨੀ ਅਤੇ ਪਾਲਿਸੀ ਜਾਂਚ",
+      s4_heading: "4. ਡਰਾਫਟ ਕਲੇਮ ਫਾਈਲ",
+      nav_back: "ਪਿੱਛੇ",
+      nav_read_policy: "ਪਾਲਿਸੀ PDF ਪੜ੍ਹੋ",
+      nav_submit_intake: "ਘਟਨਾ ਭੇਜੋ",
+      nav_run_checks: "ਜਾਂਚ ਚਲਾਓ",
+      nav_gen_draft: "ਕਲੇਮ ਫਾਈਲ ਬਣਾਓ",
+      lang_switched: "ਭਾਸ਼ਾ ਪੰਜਾਬੀ ਵਿੱਚ ਬਦਲੀ ਗਈ।",
+    },
+    bn: {
+      brand_sub: "MSME WC সহায়ক",
+      top_test_btn: "পণ্য পরীক্ষা করুন",
+      hero_title: "কর্মক্ষেত্রে দুর্ঘটনার পর ২ মিনিটে যাচাইকৃত WC ক্লেইম ফাইল তৈরি করুন।",
+      hero_desc: "পলিসি PDF আপলোড করুন, বাংলা/হিন্দি/ইংরেজিতে ঘটনা জানান এবং আইনি সময়সীমা ও ব্রোকার-রেডি খসড়া পান।",
+      hero_cta_demo: "লাইভ ডেমো শুরু করুন",
+      hero_cta_upload: "পলিসি PDF আপলোড করুন",
+      step_1_short: "পলিসি",
+      step_2_short: "ঘটনা",
+      step_3_short: "যাচাই",
+      step_4_short: "ক্লেইম ফাইল",
+      s1_heading: "1. পলিসি পর্যালোচনা ও কোট যাচাই",
+      s2_heading: "2. ঘটনার বিবরণ (কণ্ঠস্বর বা লেখা)",
+      s2_voice_btn: "কথা বলে ঘটনা জানান",
+      s2_record_clip: "অডিও ক্লিপ রেকর্ড করুন",
+      s3_heading: "3. আইনি ও পলিসি যাচাই",
+      s4_heading: "4. খসড়া ক্লেইম ফাইল",
+      nav_back: "পেছনে",
+      nav_read_policy: "পলিসি PDF পড়ুন",
+      nav_submit_intake: "ঘটনা জমা দিন",
+      nav_run_checks: "যাচাই চালান",
+      nav_gen_draft: "ক্লেইম ফাইল তৈরি করুন",
+      lang_switched: "ভাষা বাংলায় পরিবর্তিত হয়েছে।",
+    },
   };
 
-  let lang = localStorage.getItem(LANG_KEY) === "hi" ? "hi" : "en";
+  const SUPPORTED_LANGS = new Set(["en", "hi", "gu", "mr", "ta", "pa", "bn"]);
+  const SPEECH_LOCALE = {
+    en: "en-IN",
+    hi: "hi-IN",
+    gu: "gu-IN",
+    mr: "mr-IN",
+    ta: "ta-IN",
+    pa: "pa-IN",
+    bn: "bn-IN",
+  };
+  const savedLang = localStorage.getItem(LANG_KEY);
+  let lang = SUPPORTED_LANGS.has(savedLang) ? savedLang : "en";
+  let lastHealthPolicyNo = null;
   let fontScale = localStorage.getItem(FONT_KEY) || "md";
   let highContrast = localStorage.getItem(CONTRAST_KEY) === "1";
   let caseId = localStorage.getItem(STORAGE_KEY) || null;
@@ -618,19 +772,23 @@
 
     $("lang-en")?.setAttribute("aria-pressed", String(lang === "en"));
     $("lang-hi")?.setAttribute("aria-pressed", String(lang === "hi"));
+    const langMore = $("lang-more");
+    if (langMore) langMore.value = ["gu", "mr", "ta", "pa", "bn"].includes(lang) ? lang : "";
     $("btn-contrast-toggle")?.setAttribute("aria-pressed", String(highContrast));
   }
 
   function applyStaticTranslations() {
     document.querySelectorAll("[data-i18n]").forEach((el) => {
       const k = el.dataset.i18n;
-      if (I18N[lang][k] !== undefined && typeof I18N[lang][k] === "string") {
-        el.textContent = I18N[lang][k];
-      }
+      const localized = I18N[lang]?.[k];
+      const fallback = I18N.en?.[k];
+      const val = typeof localized === "string" ? localized : (typeof fallback === "string" ? fallback : null);
+      if (val !== null) el.textContent = val;
     });
     document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
       const k = el.dataset.i18nPlaceholder;
-      if (typeof I18N[lang][k] === "string") el.placeholder = I18N[lang][k];
+      const val = I18N[lang]?.[k] ?? I18N.en?.[k];
+      if (typeof val === "string") el.placeholder = val;
     });
     const readLbl = $("read-page-label");
     if (readLbl) readLbl.textContent = isReadingAloud ? t("a11y_stop_read") : t("a11y_read");
@@ -677,7 +835,7 @@
   }
 
   function setLanguage(newLang) {
-    lang = newLang === "hi" ? "hi" : "en";
+    lang = SUPPORTED_LANGS.has(newLang) ? newLang : "en";
     localStorage.setItem(LANG_KEY, lang);
     stopReadAloud();
     applyThemeState();
@@ -715,7 +873,7 @@
 
     try { window.speechSynthesis.cancel(); } catch {}
     const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = lang === "hi" ? "hi-IN" : "en-IN";
+    utter.lang = SPEECH_LOCALE[lang] || "en-IN";
     utter.rate = 0.96;
     utter.onend = () => stopReadAloud();
     utter.onerror = () => stopReadAloud();
@@ -1123,6 +1281,8 @@
       };
     }
 
+    fetchAndRenderPolicyHealth(policy);
+
     el.querySelectorAll("[data-copy-email]").forEach((btn) => {
       btn.onclick = async () => {
         const email = btn.dataset.copyEmail;
@@ -1135,6 +1295,65 @@
         }
       };
     });
+  }
+
+  function renderPolicyHealth(report) {
+    const card = $("policy-health-card");
+    if (!card) return;
+    if (!report || !Array.isArray(report.items)) {
+      card.classList.add("hidden");
+      card.innerHTML = "";
+      return;
+    }
+    const badgeCls =
+      report.overall_status === "healthy"
+        ? "health-ok"
+        : report.overall_status === "action_needed"
+          ? "health-urgent"
+          : "health-warn";
+    const statusLabel =
+      report.overall_status === "healthy"
+        ? "Healthy"
+        : report.overall_status === "action_needed"
+          ? "Action Needed"
+          : "Review Recommended";
+    const itemsHtml = report.items
+      .map(
+        (it) => `
+          <div class="health-item status-${esc(it.status)}">
+            <div class="summary-head-row">
+              <strong>${it.status === "ok" ? "✓" : it.status === "urgent" ? "⛔" : "⚠"} ${esc(lang === "hi" ? it.title_hi : it.title_en)}</strong>
+              <span class="source-pill pill-owner">${esc(it.source)}</span>
+            </div>
+            <div class="mt-4">${esc(lang === "hi" ? it.detail_hi : it.detail_en)}</div>
+          </div>`
+      )
+      .join("");
+    card.innerHTML = `
+      <div class="summary-head-row">
+        <h3 class="card-title-sm">🩺 ${lang === "hi" ? "पॉलिसी हेल्थ ऑडिट (दुर्घटना-पूर्व जांच)" : "Pre-Accident Policy Health Audit"}</h3>
+        <span class="health-score-badge ${badgeCls}">${esc(report.score)}/${esc(report.max_score)} · ${esc(statusLabel)}</span>
+      </div>
+      <div class="health-list">${itemsHtml}</div>
+    `;
+    card.classList.remove("hidden");
+  }
+
+  async function fetchAndRenderPolicyHealth(policy) {
+    const card = $("policy-health-card");
+    if (!card || !policy || !caseId) {
+      if (card) { card.classList.add("hidden"); card.innerHTML = ""; }
+      return;
+    }
+    const key = `${caseId}:${policy.policy_number || ""}:${policy.unverified_count || 0}`;
+    if (lastHealthPolicyNo === key && !card.classList.contains("hidden")) return;
+    try {
+      const report = await apiJson(`/api/cases/${caseId}/policy/health`);
+      lastHealthPolicyNo = key;
+      renderPolicyHealth(report);
+    } catch {
+      card.classList.add("hidden");
+    }
   }
 
   function renderIntake(intake) {
@@ -1376,9 +1595,12 @@
     emptyEl?.classList.add("hidden");
 
     const auth = pack.authority_report;
+    const registerText = pack.accident_register_hi || "";
     const availableTabs = ["insurer"];
     if (auth) availableTabs.push("authority");
-    availableTabs.push("witness", "checklist");
+    availableTabs.push("witness");
+    if (registerText) availableTabs.push("register");
+    availableTabs.push("checklist");
     if (!availableTabs.includes(activeDraftTab)) activeDraftTab = "insurer";
 
     const waUrl = buildBrokerWhatsAppUrl(pack, record && record.checks, record && record.policy);
@@ -1441,13 +1663,16 @@
         <a id="btn-whatsapp-broker" class="btn-link btn-whatsapp" href="${esc(waUrl)}" target="_blank" rel="noopener noreferrer">${esc(t("dr_whatsapp"))}</a>
         ${icsActionHtml}
         <button id="btn-download-pack" class="btn-secondary" type="button">⬇ ${esc(t("dr_download"))}</button>
-        <button id="btn-print-pack" class="btn-secondary action-span-2" type="button">🖨 ${esc(t("dr_print"))}</button>
+        ${caseId ? `<a id="btn-download-pdf" class="btn-link btn-secondary" href="/api/cases/${esc(caseId)}/draft.pdf" download="claimsaathi-claim-dossier.pdf">📄 ${esc(t("dr_pdf"))}</a>` : ""}
+        <button id="btn-share-broker" class="btn-secondary" type="button">${esc(t("dr_share_broker"))}</button>
+        <button id="btn-print-pack" class="btn-secondary" type="button">🖨 ${esc(t("dr_print"))}</button>
       </div>
 
       <div class="tab-list no-print" role="tablist" aria-label="Claim pack sections">
         <button id="tab-insurer" class="tab-btn" type="button" role="tab" aria-selected="${activeDraftTab === "insurer"}" aria-controls="panel-insurer" data-tab="insurer">${esc(t("dr_tab_insurer"))}</button>
         ${auth ? `<button id="tab-authority" class="tab-btn" type="button" role="tab" aria-selected="${activeDraftTab === "authority"}" aria-controls="panel-authority" data-tab="authority">${esc(t("dr_tab_auth"))}</button>` : ""}
         <button id="tab-witness" class="tab-btn" type="button" role="tab" aria-selected="${activeDraftTab === "witness"}" aria-controls="panel-witness" data-tab="witness">${esc(t("dr_tab_witness"))}</button>
+        ${registerText ? `<button id="tab-register" class="tab-btn" type="button" role="tab" aria-selected="${activeDraftTab === "register"}" aria-controls="panel-register" data-tab="register">${esc(t("dr_tab_register"))}</button>` : ""}
         <button id="tab-checklist" class="tab-btn" type="button" role="tab" aria-selected="${activeDraftTab === "checklist"}" aria-controls="panel-checklist" data-tab="checklist">${esc(t("dr_tab_checklist"))}</button>
       </div>
 
@@ -1491,6 +1716,25 @@
           <div class="paper-card mt-12" lang="hi">${highlightTbf(witnessText)}</div>
         </div>
       </div>
+
+      ${
+        registerText
+          ? `<div id="panel-register" class="tab-panel ${activeDraftTab === "register" ? "" : "hidden"}" role="tabpanel" aria-labelledby="tab-register">
+               <div id="accident-register-card" class="sub-card">
+                 <div class="summary-head-row">
+                   <h3 class="card-title-sm">${esc(t("dr_register_title"))}</h3>
+                   <span class="source-pill pill-law">OSH DRAFT</span>
+                 </div>
+                 <p class="step-sub no-print mt-4">${esc(t("dr_register_sub"))}</p>
+                 <div class="contact-actions no-print">
+                   <button id="btn-copy-register" class="btn-secondary" type="button">📋 ${esc(t("dr_register_copy"))}</button>
+                   <button id="btn-print-register" class="btn-primary" type="button">🖨 ${esc(t("dr_register_print"))}</button>
+                 </div>
+                 <div class="paper-card mt-12" lang="hi">${highlightTbf(registerText)}</div>
+               </div>
+             </div>`
+          : ""
+      }
 
       <div id="panel-checklist" class="tab-panel ${activeDraftTab === "checklist" ? "" : "hidden"}" role="tabpanel" aria-labelledby="tab-checklist">
         <div class="sub-card">
@@ -1688,6 +1932,43 @@
         } catch { showError("Clipboard copy unavailable."); }
       };
     }
+    if ($("btn-copy-register") && registerText) {
+      $("btn-copy-register").onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(String(registerText).replace(/\\n/g, "\n"));
+          $("btn-copy-register").textContent = `✓ ${t("copied")}`;
+          announce(t("copied"));
+        } catch { showError("Clipboard copy unavailable."); }
+      };
+    }
+    if ($("btn-print-register") && registerText) {
+      $("btn-print-register").onclick = () => {
+        document.body.classList.add("print-register-only");
+        const cleanup = () => document.body.classList.remove("print-register-only");
+        window.addEventListener("afterprint", cleanup, { once: true });
+        window.print();
+        setTimeout(cleanup, 1000);
+      };
+    }
+    const shareBtn = $("btn-share-broker");
+    if (shareBtn && caseId) {
+      shareBtn.onclick = async () => {
+        shareBtn.disabled = true;
+        try {
+          const res = await apiJson(`/api/cases/${caseId}/share`, { method: "POST" });
+          const modal = $("broker-share-modal");
+          if ($("share-url-output")) $("share-url-output").value = res.share_url;
+          if ($("share-pin-output")) $("share-pin-output").textContent = res.pin;
+          if ($("share-expiry-note")) $("share-expiry-note").textContent = `Expires at: ${new Date(res.expires_at).toLocaleString("en-IN")}`;
+          if (modal?.showModal) modal.showModal();
+          showToast("Read-only broker link generated");
+        } catch (err) {
+          showError(err.message || "Could not create share link.");
+        } finally {
+          shareBtn.disabled = false;
+        }
+      };
+    }
   }
 
   function renderAll(record) {
@@ -1797,9 +2078,29 @@
     });
   }
 
-  // Language switcher bindings
+  // Language switcher bindings (7 Indian languages)
   $("lang-en").onclick = () => setLanguage("en");
   $("lang-hi").onclick = () => setLanguage("hi");
+  $("lang-more")?.addEventListener("change", (e) => {
+    const val = e.target.value;
+    if (val) setLanguage(val);
+  });
+
+  // Broker Share modal bindings
+  const shareModal = $("broker-share-modal");
+  $("btn-close-share-modal")?.addEventListener("click", () => shareModal?.close?.());
+  $("btn-copy-share-url")?.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText($("share-url-output")?.value || "");
+      showToast(t("copied"));
+    } catch {}
+  });
+  $("btn-copy-share-pin")?.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText($("share-pin-output")?.textContent || "");
+      showToast(t("copied"));
+    } catch {}
+  });
 
   // Accessibility popover bindings
   const a11yToggle = $("btn-a11y-toggle");
@@ -1957,7 +2258,7 @@
     };
     micBtn.onclick = () => {
       if (listening) { recognition.stop(); return; }
-      recognition.lang = lang === "hi" ? "hi-IN" : "en-IN";
+      recognition.lang = SPEECH_LOCALE[lang] || "hi-IN";
       listening = true;
       micBtn.classList.add("recording");
       micBtn.setAttribute("aria-pressed", "true");
@@ -1981,8 +2282,63 @@
   } else {
     micBtn.onclick = () => {
       $("voice-hint").textContent = t("s2_voice_unavail");
-      intakeTextarea.focus();
+      $("btn-record-audio")?.focus();
     };
+  }
+
+  // Universal MediaRecorder audio clip fallback (strictly in memory -> Gemini 4)
+  const recBtn = $("btn-record-audio");
+  const recLabel = $("record-audio-label");
+  if (recBtn && navigator.mediaDevices?.getUserMedia && typeof window.MediaRecorder !== "undefined") {
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let activeStream = null;
+    recBtn.onclick = async () => {
+      if (mediaRecorder && mediaRecorder.state === "recording") {
+        mediaRecorder.stop();
+        return;
+      }
+      try {
+        activeStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioChunks = [];
+        mediaRecorder = new MediaRecorder(activeStream);
+        mediaRecorder.ondataavailable = (ev) => {
+          if (ev.data && ev.data.size > 0) audioChunks.push(ev.data);
+        };
+        mediaRecorder.onstop = () => {
+          recBtn.classList.remove("audio-rec-active");
+          recBtn.setAttribute("aria-pressed", "false");
+          if (recLabel) recLabel.textContent = t("s2_record_clip");
+          activeStream?.getTracks().forEach((tr) => tr.stop());
+          const mime = mediaRecorder.mimeType || "audio/webm";
+          const blob = new Blob(audioChunks, { type: mime });
+          if (blob.size < 64) return;
+          withBusy("btn-record-audio", "intake-loading", t("stages_intake"), async () => {
+            await ensureCase();
+            const fd = new FormData();
+            const ext = mime.includes("ogg") ? "ogg" : mime.includes("mp4") ? "m4a" : "webm";
+            fd.append("file", blob, `intake.${ext}`);
+            const rec = await apiJson(`/api/cases/${caseId}/intake/audio`, { method: "POST", body: fd });
+            if (rec?.intake?.transcript_text) {
+              intakeTextarea.value = rec.intake.transcript_text;
+              draftStoryText = rec.intake.transcript_text;
+              sessionStorage.setItem(STORY_KEY, draftStoryText);
+            }
+            intakeDirty = false;
+            renderAll(rec);
+            showToast(lang === "hi" ? "ऑडियो प्रोसेस हुआ" : "Voice clip processed");
+          });
+        };
+        mediaRecorder.start();
+        recBtn.classList.add("audio-rec-active");
+        recBtn.setAttribute("aria-pressed", "true");
+        if (recLabel) recLabel.textContent = t("s2_record_stop");
+      } catch {
+        showError(lang === "hi" ? "माइक्रोफ़ोन अनुमति नहीं मिली — कृपया नीचे टाइप करें।" : "Microphone permission denied. Please type details below.");
+      }
+    };
+  } else if (recBtn) {
+    recBtn.classList.add("hidden");
   }
 
   // Safe delete confirmation modal
@@ -2110,11 +2466,86 @@
     revealEls.forEach((el) => observer.observe(el));
   }
 
+  // Non-blocking Google Fonts load (CSP-safe: script-src 'self', zero inline onload)
+  const loadFontsAsync = () => {
+    if (document.querySelector('link[data-cs-fonts]')) return;
+    const fl = document.createElement("link");
+    fl.rel = "stylesheet";
+    fl.dataset.csFonts = "1";
+    fl.href = "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Noto+Sans+Devanagari:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap";
+    document.head.appendChild(fl);
+  };
+  if (typeof window.requestAnimationFrame === "function") window.requestAnimationFrame(loadFontsAsync);
+  else setTimeout(loadFontsAsync, 0);
+
+  // Register offline-first app shell Service Worker
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    });
+  }
+
+  // Read-only Broker Share view (?share=<token>)
+  const shareTokenParam = new URLSearchParams(window.location.search).get("share");
+  function renderBrokerSharedView(data) {
+    const box = $("broker-share-content");
+    if (!box) return;
+    const pol = data.policy || {};
+    const chk = data.checks || {};
+    const pack = data.claim_file || {};
+    const deadlinesHtml = (chk.deadlines || [])
+      .map((d) => `<li><strong>${esc(d.label_en)}</strong>: ${esc(d.due_date ? formatDateIN(d.due_date) : "Pending")} (${esc(d.source)})</li>`)
+      .join("");
+    const flagsHtml = (chk.flags || [])
+      .map((f) => `<div class="flag-item ${f.severity === "urgent" ? "flag-danger" : "flag-warn"}">${esc(f.message_en)} <span class="source-pill pill-owner">${esc(f.source)}</span></div>`)
+      .join("");
+    box.innerHTML = `
+      <div class="sub-card">
+        <div class="summary-head-row">
+          <h3 class="card-title-sm">Policy &amp; Verdict</h3>
+          <span class="source-pill pill-verified">Expires ${esc(new Date(data.expires_at).toLocaleString("en-IN"))}</span>
+        </div>
+        <p class="mt-8"><strong>Insurer:</strong> ${esc(pol.insurer_name || "N/A")} · <strong>Policy No:</strong> ${esc(pol.policy_number || "N/A")}</p>
+        <p class="mt-4"><strong>Preliminary Status:</strong> ${esc((chk.coverage || "pending").toUpperCase().replace("_", " "))}</p>
+        ${deadlinesHtml ? `<ul class="next-steps-list mt-8">${deadlinesHtml}</ul>` : ""}
+      </div>
+      ${flagsHtml ? `<div class="sub-card mt-12"><h3 class="card-title-sm">Compliance Flags</h3><div class="mt-8" style="display:flex;flex-direction:column;gap:8px;">${flagsHtml}</div></div>` : ""}
+      ${pack.intimation_letter_en ? `<div class="sub-card mt-12"><h3 class="card-title-sm">Draft Insurer Letter</h3><div class="paper-card mt-8" lang="en">${highlightTbf(pack.intimation_letter_en)}</div></div>` : ""}
+    `;
+    box.classList.remove("hidden");
+  }
+
   // Init
   applyThemeState();
   applyStaticTranslations();
   renderPreviewScenario(activePreviewScenario);
-  if (caseId) {
+  if (shareTokenParam) {
+    for (let s = 0; s <= 4; s += 1) $(`step-${s}`)?.classList.add("hidden");
+    $("stepper-nav")?.classList.add("hidden");
+    $("bottom-bar")?.classList.add("hidden");
+    $("btn-top-test")?.classList.add("hidden");
+    $("broker-share-view")?.classList.remove("hidden");
+    $("broker-pin-form")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const pin = ($("broker-pin-input")?.value || "").trim();
+      const errEl = $("broker-share-error");
+      errEl?.classList.add("hidden");
+      try {
+        const res = await fetch(`/api/share/${encodeURIComponent(shareTokenParam)}?pin=${encodeURIComponent(pin)}`);
+        if (!res.ok) {
+          const j = await res.json().catch(() => ({}));
+          throw new Error(j.detail || "Invalid PIN or expired link.");
+        }
+        const data = await res.json();
+        renderBrokerSharedView(data);
+      } catch (err) {
+        if (errEl) {
+          errEl.textContent = err.message || "Could not unlock dossier.";
+          errEl.classList.remove("hidden");
+        }
+      }
+    });
+  } else if (caseId) {
     ensureCase()
       .then((rec) => {
         renderAll(rec);

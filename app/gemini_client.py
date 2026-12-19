@@ -20,10 +20,13 @@ class GeminiCallError(RuntimeError):
 
 def _is_503_error(exc: Exception) -> bool:
     status_code = getattr(exc, "status_code", None) or getattr(exc, "code", None)
-    if status_code == 503:
+    if status_code in (503, 504):
+        return True
+    name = type(exc).__name__.upper()
+    if "TIMEOUT" in name:
         return True
     msg = str(exc)
-    return "503" in msg or "UNAVAILABLE" in msg.upper()
+    return "503" in msg or "UNAVAILABLE" in msg.upper() or "TIMED OUT" in msg.upper()
 
 
 class GeminiClient:
@@ -46,15 +49,16 @@ class GeminiClient:
         fallback_used = False
         chosen_model = model
 
-        def _invoke(target_model: str) -> Any:
+        def _invoke(target_model: str, timeout_s: float = 35.0) -> Any:
             return self._client.interactions.create(
                 model=target_model,
                 store=False,
+                timeout=timeout_s,
                 **kwargs,
             )
 
         try:
-            resp = _invoke(chosen_model)
+            resp = _invoke(chosen_model, 35.0)
         except Exception as first_exc:
             if not _is_503_error(first_exc):
                 log_event(
@@ -68,7 +72,7 @@ class GeminiClient:
 
             time.sleep(1.0)
             try:
-                resp = _invoke(chosen_model)
+                resp = _invoke(chosen_model, 35.0)
             except Exception as retry_exc:
                 if not _is_503_error(retry_exc):
                     log_event(
@@ -83,7 +87,7 @@ class GeminiClient:
                 chosen_model = self.settings.model_fallback
                 fallback_used = True
                 try:
-                    resp = _invoke(chosen_model)
+                    resp = _invoke(chosen_model, 45.0)
                 except Exception as fb_exc:
                     log_event(
                         "gemini_error",

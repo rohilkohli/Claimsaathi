@@ -57,8 +57,10 @@ Open `http://127.0.0.1:8080` (use browser DevTools mobile view ~390px wide).
 - Hard target: **< \$5.00/month** (scale-to-zero Cloud Run, `--max-instances=3`, free-tier Firestore/GCS/Cloud Build/Artifact Registry, `gemini-4-hydrogen` for heavy text steps).
 
 ## Phase 5: Live Cloud Run Deployment
-- **Live Public URL**: `https://claimsaathi-578832617594.asia-south1.run.app` (alias: `https://claimsaathi-7wbpizahxq-el.a.run.app`)
-- **Region**: `asia-south1` (Mumbai) | **Service Account**: `claimsaathi-run-sa@geminisprint26del-4623.iam.gserviceaccount.com`
+- **Live Public URL (Credit Project `gdp-event-2toivl`, Native Firestore)**: `https://claimsaathi-wdxya4ulzq-el.a.run.app`
+- **Public Demo Video**: `https://youtu.be/3FU1DhSHJV4`
+- **Region**: `asia-south1` (Mumbai) | **Service Account**: `claimsaathi-run-sa@gdp-event-2toivl.iam.gserviceaccount.com`
+- **Previous Hackathon URL** *(temporary account)*: `https://claimsaathi-578832617594.asia-south1.run.app`
 - **Scaling**: `--min-instances=0 --max-instances=3 --memory=512Mi --cpu=1`
 - **Secret**: `GEMINI_API_KEY=gemini-api-key:latest`
 

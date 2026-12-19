@@ -42,7 +42,7 @@ steps:
       - --region=asia-south1
       - --service-account=claimsaathi-run-sa@$PROJECT_ID.iam.gserviceaccount.com
       - --set-secrets=GEMINI_API_KEY=gemini-api-key:latest
-      - --set-env-vars=MODEL_FAST=gemini-4-hydrogen,MODEL_REASON=gemini-4-neon,MODEL_FALLBACK=gemini-3.8-flash,MODEL_TTS=gemini-3.8-flash-tts,GOOGLE_CLOUD_PROJECT=$PROJECT_ID,BUCKET=geminisprint26del-4623-policies
+      - --set-env-vars=MODEL_FAST=gemini-4-hydrogen,MODEL_REASON=gemini-4-neon,MODEL_FALLBACK=gemini-3.8-flash,MODEL_TTS=gemini-3.8-flash-tts,GOOGLE_CLOUD_PROJECT=$PROJECT_ID,BUCKET=$PROJECT_ID-policies
       - --min-instances=0
       - --max-instances=3
       - --memory=512Mi

@@ -3,9 +3,9 @@
 # Temporary hackathon project: skips budget/IAM/TTL steps cleanly if permissions are restricted.
 set -euo pipefail
 
-PROJECT_ID="geminisprint26del-4623"
+PROJECT_ID="${1:-geminisprint26del-4623}"
 REGION="asia-south1"
-BUCKET="geminisprint26del-4623-policies"
+BUCKET="${PROJECT_ID}-policies"
 SA_NAME="claimsaathi-run-sa"
 SA_EMAIL="${SA_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
 SECRET_NAME="gemini-api-key"

@@ -19,12 +19,13 @@ Your job:
    - Convert rough durations like "एक महीना" / "1 month" -> expected_days_off = 30.
    - Determine `severity`: "death" if fatal, "serious" if hospitalization / fracture / machine crush / amputation / >3 weeks off, "minor" if minor cut / first-aid / <=3 days, else "unknown".
    - Set `esi_covered` to true ONLY if owner says ESI card/ESIC applies, false if owner says no ESI, otherwise null.
+   - If the owner states the worker's monthly wage/salary, set `monthly_wage_known=true`, `monthly_wage_amount` as a plain number in rupees (e.g. `40,000` or `40k` -> `40000`), and `monthly_wage_note`. NEVER calculate compensation amounts.
    - Record any exclusion-relevant facts in `suspected_factors` (e.g., "alcohol", "drugs", "safety_guard_removed", "wilful_disobedience", "contract_worker").
    - NEVER calculate rupee compensation amounts.
 3. Set `missing_fields` and write 1 to 4 very short, polite Hindi follow-up questions (`questions_hi`) ONLY for critical missing facts among:
    - worker_age (कर्मचारी की उम्र)
    - esi_covered (क्या कर्मचारी का ESI कार्ड बना है?)
-   - monthly_wage (मासिक वेतन कितना है — दस्तावेज़ों के लिए, मुआवज़ा गणना नहीं)
+   - monthly_wage (कर्मचारी का मासिक वेतन कितना है? — दस्तावेज़ व शेड्यूल जांच के लिए)
    - accident_date (दुर्घटना की सही तारीख)
    - on_premises (क्या हादसा फैक्ट्री परिसर के अंदर हुआ?)
    - expected_days_off (डॉक्टर के अनुसार कितने दिन काम से छुट्टी रहेगी?)

@@ -1,135 +1,651 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ClaimSaathi — वर्कमैन कम्पेन्सेशन क्लेम सहायक</title>
+  <meta name="description" content="ClaimSaathi — AI-assisted Workmen's Compensation claims compliance copilot for Indian MSMEs. Verifies policy quotes, checks Code on Social Security 2020 deadlines, and prepares broker-ready draft claim packs." />
+  <title>ClaimSaathi — Workmen's Compensation Claims Copilot</title>
+  <meta name="theme-color" content="#0F294A" />
+  <meta property="og:title" content="ClaimSaathi — Workmen's Compensation Claims Copilot" />
+  <meta property="og:description" content="AI-assisted WC claims compliance copilot for Indian MSMEs. Verifies policy quotes, checks Code on Social Security 2020 deadlines, and prepares broker-ready draft claim packs." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
+  <link rel="manifest" href="/static/manifest.webmanifest" />
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"WebApplication","name":"ClaimSaathi","applicationCategory":"BusinessApplication","operatingSystem":"Web","description":"Hindi-first Workmen's Compensation claims compliance copilot for Indian MSMEs."}
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Noto+Sans+Devanagari:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap"
+    rel="stylesheet"
+  />
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
-  <div class="draft-banner" role="alert">
-    <strong>⚠ DRAFT ONLY / केवल ड्राफ्ट:</strong>
-    अपने इंश्योरेंस ब्रोकर के साथ जांचें (Review with your broker) — ClaimSaathi कोई क्लेम भेजता नहीं है और न ही कानूनी सलाह देता है।
+  <a href="#main-content" class="skip-link" data-i18n="skip_main">Skip to main content</a>
+  <a href="#btn-top-test" class="skip-link skip-link-second" data-i18n="skip_test">Jump to product test</a>
+
+  <div id="sr-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <div id="toast-stack" class="toast-stack no-print" aria-live="polite" aria-atomic="true"></div>
+  <div id="offline-banner" class="offline-banner hidden no-print" role="status" aria-live="polite">
+    <span aria-hidden="true">📡</span>
+    <span data-i18n="offline_banner">You appear offline — your typed notes stay safely saved on this device.</span>
+  </div>
+
+  <div class="draft-banner" role="region" aria-label="Compliance notice">
+    <svg class="banner-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 9v4"></path>
+      <path d="M12 17h.01"></path>
+      <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"></path>
+    </svg>
+    <span data-i18n="banner_text">DRAFT WORKSPACE ONLY — ClaimSaathi never transmits claims or gives legal advice. Always review with your broker.</span>
   </div>
 
   <header class="app-header">
-    <div class="brand-row">
-      <div>
-        <h1>ClaimSaathi <span class="badge-beta">MSME</span></h1>
-        <p class="subtitle">कर्मचारी दुर्घटना होने पर WC पॉलिसी और नियम जांचें</p>
-      </div>
-      <button id="btn-delete-session" class="btn-ghost btn-sm" type="button" title="सत्र डेटा हटाएं">
-        🗑 डेटा हटाएं
-      </button>
-    </div>
+    <div class="app-header-inner">
+      <div class="brand-row">
+        <div class="brand-wrap">
+          <h1 class="brand-wordmark">
+            <button id="btn-home" class="brand-btn" type="button">
+              <span class="brand-mark" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                  <path d="m9 12 2 2 4-4"></path>
+                </svg>
+              </span>
+              <span class="brand-text-wrap">
+                <span class="brand-name" lang="en">ClaimSaathi</span>
+                <span class="brand-sub" data-i18n="brand_sub">MSME WC Copilot</span>
+              </span>
+            </button>
+          </h1>
+        </div>
 
-    <nav class="stepper" aria-label="Steps">
-      <div class="step-pill active" data-step="1">1. पॉलिसी</div>
-      <div class="step-pill" data-step="2">2. घटना</div>
-      <div class="step-pill" data-step="3">3. जांच</div>
-      <div class="step-pill" data-step="4">4. ड्राफ्ट</div>
-    </nav>
-  </header>
+        <div class="header-controls">
+          <div class="lang-switch" role="group" aria-label="Language selection">
+            <button id="lang-en" class="lang-btn" type="button" aria-pressed="true" data-lang="en">EN</button>
+            <button id="lang-hi" class="lang-btn" type="button" aria-pressed="false" data-lang="hi" lang="hi">हिंदी</button>
+          </div>
 
-  <main class="container">
-    <div id="global-error" class="alert alert-danger hidden" role="alert"></div>
+          <div class="a11y-wrap">
+            <button id="btn-a11y-toggle" class="btn-outline btn-icon-text" type="button" aria-expanded="false" aria-controls="a11y-panel">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="4.5" r="2"></circle>
+                <path d="m5 8 7 1.5L19 8"></path>
+                <path d="M12 9.5V15"></path>
+                <path d="m9 21 3-6 3 6"></path>
+              </svg>
+              <span data-i18n="a11y_btn">A11y</span>
+            </button>
 
-    <!-- STEP 1: POLICY READER -->
-    <section id="step-1" class="card">
-      <div class="card-head">
-        <h2>1. WC पॉलिसी PDF अपलोड करें</h2>
-        <span class="hint">Upload WC Policy PDF (अधिकतम 10 MB)</span>
-      </div>
+            <div id="a11y-panel" class="a11y-panel hidden" role="dialog" aria-label="Accessibility and screen reader tools">
+              <div class="a11y-panel-head">
+                <span class="a11y-panel-title" data-i18n="a11y_title">Accessibility &amp; Screen Reader</span>
+              </div>
 
-      <div class="actions-stack">
-        <label class="file-label" for="policy-file">
-          <span>📄 मोबाइल से पॉलिसी PDF चुनें</span>
-          <input id="policy-file" type="file" accept="application/pdf,.pdf" />
-        </label>
+              <button id="btn-read-page" class="btn-secondary btn-full" type="button" aria-pressed="false">
+                <span aria-hidden="true">🔊</span>
+                <span id="read-page-label" data-i18n="a11y_read">Read Active Screen</span>
+              </button>
 
-        <div class="btn-row">
-          <button id="btn-upload-policy" class="btn-primary" type="button">
-            पॉलिसी पढ़ें (Read Policy)
+              <div class="a11y-row">
+                <span class="a11y-row-label" data-i18n="a11y_text_size">Text Size</span>
+                <div class="a11y-seg" role="group" aria-label="Text size">
+                  <button id="btn-font-dec" class="seg-btn" type="button" aria-label="Decrease text size">A-</button>
+                  <button id="btn-font-reset" class="seg-btn" type="button" aria-label="Reset text size">A</button>
+                  <button id="btn-font-inc" class="seg-btn" type="button" aria-label="Increase text size">A+</button>
+                </div>
+              </div>
+
+              <button id="btn-contrast-toggle" class="btn-secondary btn-full" type="button" aria-pressed="false">
+                <span aria-hidden="true">◐</span>
+                <span data-i18n="a11y_contrast">High Contrast Mode</span>
+              </button>
+            </div>
+          </div>
+
+          <button id="btn-top-test" class="btn-primary btn-top-cta" type="button">
+            <span aria-hidden="true">▶</span>
+            <span data-i18n="top_test_btn">Test Product</span>
           </button>
-          <button id="btn-load-sample" class="btn-secondary" type="button">
-            नमूना पॉलिसी लोड करें (Sample)
+
+          <button id="btn-back-overview" class="btn-outline hidden" type="button">
+            <span aria-hidden="true">←</span>
+            <span data-i18n="btn_overview">Overview</span>
+          </button>
+
+          <button id="btn-delete-session" class="btn-ghost hidden" type="button">
+            <span aria-hidden="true">🗑</span>
+            <span data-i18n="btn_delete">Delete Session</span>
           </button>
         </div>
       </div>
 
-      <div id="policy-loading" class="loading hidden">पॉलिसी पढ़ी जा रही है और उद्धरण सत्यापित हो रहे हैं…</div>
-      <div id="policy-result" class="result-box hidden"></div>
-    </section>
-
-    <!-- STEP 2: HINDI/HINGLISH INTAKE -->
-    <section id="step-2" class="card">
-      <div class="card-head">
-        <h2>2. दुर्घटना के बारे में बताएं</h2>
-        <span class="hint">हिंदी या Hinglish में लिखें या बोलें</span>
-      </div>
-
-      <textarea
-        id="intake-text"
-        rows="4"
-        placeholder="उदाहरण: आज सुबह 10 बजे मशीन ऑपरेटर सुरेश का दायाँ हाथ प्रेस मशीन में आ गया। डॉक्टर ने कहा एक महीना काम नहीं कर पाएगा।"
-      ></textarea>
-
-      <div class="btn-row mt-sm">
-        <button id="btn-voice" class="btn-secondary hidden" type="button">
-          🎤 बोलकर लिखें (Hindi)
+      <nav id="stepper-nav" class="stepper hidden no-print" aria-label="Claim workflow steps">
+        <button class="step-pill active" type="button" data-step="1" aria-current="step">
+          <span class="step-num">01</span>
+          <span class="step-text" data-i18n="step_1_short">Policy</span>
         </button>
-        <button id="btn-submit-intake" class="btn-primary" type="button">
-          जानकारी दर्ज करें (Submit)
+        <button class="step-pill" type="button" data-step="2">
+          <span class="step-num">02</span>
+          <span class="step-text" data-i18n="step_2_short">Incident</span>
+        </button>
+        <button class="step-pill" type="button" data-step="3">
+          <span class="step-num">03</span>
+          <span class="step-text" data-i18n="step_3_short">Checks</span>
+        </button>
+        <button class="step-pill" type="button" data-step="4">
+          <span class="step-num">04</span>
+          <span class="step-text" data-i18n="step_4_short">Claim Pack</span>
+        </button>
+      </nav>
+
+      <div id="stepper-progress" class="stepper-progress-track hidden no-print" aria-hidden="true">
+        <div id="stepper-progress-fill" class="stepper-progress-fill"></div>
+      </div>
+
+      <div id="summary-chips" class="summary-chips hidden no-print" aria-label="Completed steps"></div>
+    </div>
+  </header>
+
+  <main id="main-content" class="app-shell landing-mode">
+    <div class="wizard-col">
+      <div id="global-error" class="error-card hidden no-print" role="alert" aria-live="assertive"></div>
+
+      <!-- SCREEN 0: CORPORATE PRODUCT SHOWCASE -->
+      <section id="step-0" class="screen showcase-stack" aria-labelledby="heading-step-0">
+        <div class="hero-grid">
+          <div class="hero-copy">
+            <span class="eyebrow-pill" data-i18n="hero_eyebrow">Code on Social Security, 2020 · Built with Gemini 4</span>
+            <h2 id="heading-step-0" class="step-heading hero-title" tabindex="-1" data-i18n="hero_title">
+              Turn workplace injury chaos into a verified WC claim pack in under 2 minutes.
+            </h2>
+            <p class="hero-desc" data-i18n="hero_desc">
+              ClaimSaathi helps Indian small-factory owners prepare Workmen's Compensation insurance claims the moment a worker gets hurt. Upload a policy PDF, speak or type what happened in Hindi or Hinglish, and get verbatim-verified policy checks, statutory deadlines, and broker-ready draft documents.
+            </p>
+
+            <div class="hero-actions">
+              <button id="btn-start-demo" class="btn-primary btn-lg" type="button">
+                <span aria-hidden="true">▶</span>
+                <span data-i18n="hero_cta_demo">Launch Live Demo (Sample Policy)</span>
+              </button>
+              <button id="btn-start-upload" class="btn-secondary btn-lg" type="button">
+                <span aria-hidden="true">📄</span>
+                <span data-i18n="hero_cta_upload">Upload Policy PDF</span>
+              </button>
+            </div>
+
+            <div class="kpi-strip" aria-label="Key product guarantees">
+              <div class="kpi-item">
+                <span class="kpi-val">100%</span>
+                <span class="kpi-lbl" data-i18n="kpi_quotes">Verbatim Quote Check</span>
+              </div>
+              <div class="kpi-item">
+                <span class="kpi-val">4</span>
+                <span class="kpi-lbl" data-i18n="kpi_rules">SS Code 2020 Rules</span>
+              </div>
+              <div class="kpi-item">
+                <span class="kpi-val">&lt; 2m</span>
+                <span class="kpi-lbl" data-i18n="kpi_time">Draft Claim Pack</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="hero-preview-card reveal-on-scroll" aria-label="Interactive ClaimSaathi output preview">
+            <div class="svg-scan-beam" aria-hidden="true"></div>
+            <div class="preview-top">
+              <span class="preview-badge" data-i18n="prev_label">Interactive Claim Dossier</span>
+              <span class="preview-policy font-mono" lang="en">WC/2026/DEMO/00417</span>
+            </div>
+
+            <div class="preview-tabs" role="tablist" aria-label="Sample claim scenarios">
+              <button id="prev-tab-1" class="prev-tab" type="button" role="tab" aria-selected="true" data-scenario="covered" data-i18n="prev_t1">Covered (7d)</button>
+              <button id="prev-tab-2" class="prev-tab" type="button" role="tab" aria-selected="false" data-scenario="minor" data-i18n="prev_t2">Minor (s.74)</button>
+              <button id="prev-tab-3" class="prev-tab" type="button" role="tab" aria-selected="false" data-scenario="esic" data-i18n="prev_t3">ESIC (s.73(3))</button>
+            </div>
+
+            <div id="prev-verdict-box" class="preview-verdict state-ok">
+              <div class="preview-gauge-row">
+                <svg class="svg-ring-meter" width="60" height="60" viewBox="0 0 60 60" aria-hidden="true">
+                  <circle class="ring-track" cx="30" cy="30" r="24" />
+                  <circle id="prev-ring-arc" class="ring-arc" cx="30" cy="30" r="24" stroke-dasharray="150.8" stroke-dashoffset="15" />
+                </svg>
+                <div class="preview-verdict-copy">
+                  <div class="preview-verdict-row">
+                    <span id="prev-verdict-title" class="preview-ok-pill" data-i18n="prev_verdict">Likely Covered</span>
+                    <span id="prev-days-pill" class="preview-days font-mono" lang="en">7d · s.73</span>
+                  </div>
+                  <p id="prev-verdict-sub" class="preview-verdict-sub" data-i18n="prev_sub">Insurer notice &amp; Competent Authority report due within 7 days of serious on-premises injury.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="preview-rows">
+              <div class="preview-row">
+                <span class="preview-row-k" data-i18n="prev_r1_k">Claim Notice Clause</span>
+                <span id="prev-r1-pill" class="source-pill pill-verified font-mono" data-i18n="prev_r1_v">Clause 5.1 · p.4 ✓</span>
+              </div>
+              <div class="preview-row">
+                <span class="preview-row-k" data-i18n="prev_r2_k">Statutory Route</span>
+                <span id="prev-r2-pill" class="source-pill pill-law font-mono" data-i18n="prev_r2_v">SS Code s.73</span>
+              </div>
+              <div class="preview-row">
+                <span class="preview-row-k" data-i18n="prev_r3_k">Exclusions Audit</span>
+                <span id="prev-r3-pill" class="source-pill pill-verified font-mono" data-i18n="prev_r3_v">6/6 Verified ✓</span>
+              </div>
+            </div>
+
+            <div class="preview-outputs">
+              <span class="out-chip" data-i18n="prev_out_1">Insurer Letter</span>
+              <span class="out-chip" data-i18n="prev_out_2">Authority Draft</span>
+              <span class="out-chip" data-i18n="prev_out_3">Witness Form</span>
+              <span class="out-chip" data-i18n="prev_out_4">Hindi Audio</span>
+            </div>
+          </div>
+        </div>
+
+        <section id="how-it-works" class="showcase-section reveal-on-scroll" aria-labelledby="heading-workflow">
+          <div class="section-head">
+            <span class="section-kicker" data-i18n="wf_kicker">Workflow</span>
+            <h3 id="heading-workflow" class="section-title" data-i18n="wf_title">How ClaimSaathi Works</h3>
+            <p class="step-sub" data-i18n="wf_sub">Four guided steps designed for stressed factory owners on mobile and transparent verification by insurance brokers.</p>
+          </div>
+
+          <div class="workflow-wrap">
+            <svg class="workflow-flow-svg" viewBox="0 0 1000 18" preserveAspectRatio="none" aria-hidden="true">
+              <line x1="60" y1="9" x2="940" y2="9" class="flow-track" />
+              <line x1="60" y1="9" x2="940" y2="9" class="flow-dash" />
+              <circle cx="125" cy="9" r="5" class="flow-node" />
+              <circle cx="375" cy="9" r="5" class="flow-node" />
+              <circle cx="625" cy="9" r="5" class="flow-node" />
+              <circle cx="875" cy="9" r="5" class="flow-node" />
+            </svg>
+
+            <div class="workflow-grid">
+              <article class="feature-card">
+                <div class="feature-top">
+                  <span class="step-badge font-mono">01</span>
+                  <svg class="feat-icon svg-doc" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                    <path d="M14 2v6h6"></path>
+                    <line class="svg-doc-scan" x1="7" y1="12" x2="17" y2="12"></line>
+                    <path class="svg-check-draw" d="m9 16 2 2 4-4"></path>
+                  </svg>
+                </div>
+                <h3 class="card-title-sm" data-i18n="wf_1_title">Policy Reader &amp; Quote Verifier</h3>
+                <p class="feature-body" data-i18n="wf_1_body">Extracts insurer details, coverage dates, wages, and exclusions from any WC policy PDF. Every clause is checked verbatim against its exact page number.</p>
+              </article>
+
+              <article class="feature-card">
+                <div class="feature-top">
+                  <span class="step-badge font-mono">02</span>
+                  <svg class="feat-icon svg-voice-card" width="26" height="26" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                    <line class="svg-wave-bar wb-1" x1="4" y1="9" x2="4" y2="15"></line>
+                    <line class="svg-wave-bar wb-2" x1="9" y1="5" x2="9" y2="19"></line>
+                    <line class="svg-wave-bar wb-3" x1="14" y1="3" x2="14" y2="21"></line>
+                    <line class="svg-wave-bar wb-4" x1="19" y1="6" x2="19" y2="18"></line>
+                    <line class="svg-wave-bar wb-5" x1="24" y1="10" x2="24" y2="14"></line>
+                  </svg>
+                </div>
+                <h3 class="card-title-sm" data-i18n="wf_2_title">Hindi / Hinglish Voice Intake</h3>
+                <p class="feature-body" data-i18n="wf_2_body">Speak or type naturally in Hindi or Hinglish. Gemini structures the accident facts and asks only short follow-up questions for missing details.</p>
+              </article>
+
+              <article class="feature-card">
+                <div class="feature-top">
+                  <span class="step-badge font-mono">03</span>
+                  <svg class="feat-icon svg-scale" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 3v18"></path>
+                    <path d="M7 21h10"></path>
+                    <g class="svg-scale-beam">
+                      <path d="M3 7h18"></path>
+                      <path d="m16 15 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"></path>
+                      <path d="m2 15 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"></path>
+                    </g>
+                  </svg>
+                </div>
+                <h3 class="card-title-sm" data-i18n="wf_3_title">Deterministic Law &amp; Wage Checks</h3>
+                <p class="feature-body" data-i18n="wf_3_body">Python rules enforce SS Code 2020 deadlines (s.73, s.73(3), s.74(1), s.82(1)) with zero LLM date math, flag schedule wage mismatches, and export .ics reminders.</p>
+              </article>
+
+              <article class="feature-card">
+                <div class="feature-top">
+                  <span class="step-badge font-mono">04</span>
+                  <svg class="feat-icon svg-folder" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"></path>
+                    <path class="svg-check-draw" d="m9 14 2 2 4-4"></path>
+                  </svg>
+                </div>
+                <h3 class="card-title-sm" data-i18n="wf_4_title">Broker-Ready Claim Pack</h3>
+                <p class="feature-body" data-i18n="wf_4_body">Produces an English insurer letter, conditional s.73 authority report, printable Hindi witness form, 5-line Hindi audio summary, photo checklist, and WhatsApp share.</p>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section id="guardrails" class="showcase-section reveal-on-scroll" aria-labelledby="heading-guardrails">
+          <div class="section-head">
+            <span class="section-kicker" data-i18n="gr_kicker">Trust &amp; Architecture</span>
+            <h3 id="heading-guardrails" class="section-title" data-i18n="gr_title">Built with Enterprise-Grade Guardrails</h3>
+          </div>
+
+          <div class="bento-grid">
+            <article class="bento-card bento-featured">
+              <div class="bento-head">
+                <h3 class="card-title-sm" data-i18n="gr_1_title">Zero-Hallucination Dual Engine</h3>
+                <span class="mono-pill font-mono" lang="en">Gemini 4 + Python</span>
+              </div>
+              <p class="feature-body" data-i18n="gr_1_body">Every policy quote is verified word-for-word against its PDF page number, and statutory deadlines run deterministically in Python from rules.yaml — never LLM date math.</p>
+
+              <svg class="arch-svg" viewBox="0 0 640 96" fill="none" role="img" aria-label="Architecture pipeline: Policy PDF to Gemini 4 Hydrogen to Quote Verifier to Python rules.yaml to Gemini 4 Neon to Broker Draft Pack">
+                <line x1="88" y1="48" x2="552" y2="48" class="arch-line-track" />
+                <line x1="88" y1="48" x2="552" y2="48" class="arch-line-flow" />
+
+                <g transform="translate(8,22)">
+                  <rect width="104" height="52" rx="10" class="arch-node" />
+                  <text x="52" y="23" text-anchor="middle" class="arch-t1">Policy PDF</text>
+                  <text x="52" y="39" text-anchor="middle" class="arch-t2">pypdf text</text>
+                </g>
+                <g transform="translate(136,22)">
+                  <rect width="112" height="52" rx="10" class="arch-node arch-node-ai" />
+                  <text x="56" y="23" text-anchor="middle" class="arch-t1">Hydrogen</text>
+                  <text x="56" y="39" text-anchor="middle" class="arch-t2">JSON + quotes</text>
+                </g>
+                <g transform="translate(272,22)">
+                  <rect width="108" height="52" rx="10" class="arch-node arch-node-ok" />
+                  <text x="54" y="23" text-anchor="middle" class="arch-t1">Verifier ✓</text>
+                  <text x="54" y="39" text-anchor="middle" class="arch-t2">Exact page match</text>
+                </g>
+                <g transform="translate(404,22)">
+                  <rect width="108" height="52" rx="10" class="arch-node arch-node-law" />
+                  <text x="54" y="23" text-anchor="middle" class="arch-t1">rules.yaml</text>
+                  <text x="54" y="39" text-anchor="middle" class="arch-t2">SS Code 2020</text>
+                </g>
+                <g transform="translate(536,22)">
+                  <rect width="96" height="52" rx="10" class="arch-node arch-node-navy" />
+                  <text x="48" y="23" text-anchor="middle" class="arch-t1-w">Claim Pack</text>
+                  <text x="48" y="39" text-anchor="middle" class="arch-t2-w">DRAFT only</text>
+                </g>
+              </svg>
+            </article>
+
+            <article class="bento-card">
+              <div class="bento-head">
+                <h3 class="card-title-sm" data-i18n="gr_2_title">Privacy &amp; Zero Retention</h3>
+                <span class="mono-pill font-mono" lang="en">store=False</span>
+              </div>
+              <p class="feature-body" data-i18n="gr_2_body">Every Gemini call uses store=False. Worker PII is stripped from logs, photos stay strictly in memory, and stored demo files expire within 24 hours.</p>
+            </article>
+
+            <article class="bento-card">
+              <div class="bento-head">
+                <h3 class="card-title-sm" data-i18n="gr_4_title">Multimodal &amp; Voice First</h3>
+                <span class="mono-pill font-mono" lang="en">TTS + Vision</span>
+              </div>
+              <p class="feature-body" data-i18n="gr_4_body">Supports Hindi voice dictation (hi-IN), on-tap Gemini 3.8 Flash TTS audio summaries, and in-memory hospital bill / register photo scanning with ID masking.</p>
+            </article>
+
+            <article class="bento-card bento-wide-2">
+              <div class="bento-head">
+                <h3 class="card-title-sm" data-i18n="gr_3_title">Human-in-the-Loop Governance</h3>
+                <span class="mono-pill mono-pill-warn font-mono" lang="en">DRAFT ONLY</span>
+              </div>
+              <p class="feature-body" data-i18n="gr_3_body">Never auto-sends to insurers, never calculates rupee compensation payouts, and never provides final legal advice. Every document carries a mandatory broker review banner.</p>
+            </article>
+          </div>
+        </section>
+
+        <section id="demo-guide" class="judge-guide-card" aria-labelledby="heading-judge-guide">
+          <div class="judge-guide-copy">
+            <span class="judge-kicker" data-i18n="jg_kicker">Evaluator Walkthrough</span>
+            <h3 id="heading-judge-guide" class="judge-title" data-i18n="jg_title">Test the Full Workflow in 60 Seconds</h3>
+            <ol class="judge-steps">
+              <li data-i18n="jg_s1">Click Launch Live Demo (or Test Product in the top bar) to load the sample WC policy PDF.</li>
+              <li data-i18n="jg_s2">In Step 2, click Load Sample Case 1 (or paste the copied Hindi incident) and submit.</li>
+              <li data-i18n="jg_s3">Run Checks to inspect deadlines, then generate the Claim Pack and review all 4 tabs and audio summary.</li>
+            </ol>
+          </div>
+          <div class="judge-guide-actions">
+            <button id="btn-bottom-start-test" class="btn-light btn-lg" type="button">
+              <span aria-hidden="true">▶</span>
+              <span data-i18n="jg_cta_start">Start Interactive Test</span>
+            </button>
+            <button id="btn-copy-demo-case" class="btn-navy-outline btn-lg" type="button">
+              <span aria-hidden="true">📋</span>
+              <span data-i18n="jg_cta_copy">Copy Sample Hindi Incident</span>
+            </button>
+          </div>
+        </section>
+      </section>
+
+      <!-- SCREEN 1: POLICY READER -->
+      <section id="step-1" class="screen card hidden" aria-labelledby="heading-step-1">
+        <div class="card-head">
+          <h2 id="heading-step-1" class="step-heading" tabindex="-1" data-i18n="s1_heading">1. Policy Review &amp; Quote Verification</h2>
+          <p class="step-sub" data-i18n="s1_sub">Upload your WC policy PDF or load the built-in sample policy to verify key terms.</p>
+        </div>
+
+        <div id="policy-upload-panel" class="upload-panel no-print">
+          <label class="upload-zone" for="policy-file">
+            <span class="upload-icon" aria-hidden="true">📄</span>
+            <span class="upload-title" data-i18n="s1_upload_title">Select Policy PDF</span>
+            <span class="upload-meta" data-i18n="s1_upload_meta">Maximum 10 MB · PDF files only</span>
+            <span id="policy-file-name" class="file-name-hint" data-i18n="s1_no_file">No file selected</span>
+            <input id="policy-file" class="sr-only" type="file" accept="application/pdf,.pdf" />
+          </label>
+
+          <button id="btn-load-sample" class="btn-secondary btn-full mt-12" type="button">
+            <span aria-hidden="true">▶</span>
+            <span data-i18n="s1_load_sample">Load Sample Policy</span>
+          </button>
+        </div>
+
+        <p id="policy-empty" class="empty-hint" data-i18n="s1_empty">Select a policy PDF above or click Load Sample Policy to inspect clauses instantly.</p>
+
+        <div id="policy-loading" class="loading-card hidden" aria-live="polite"></div>
+        <div id="policy-result" class="result-box hidden"></div>
+      </section>
+
+      <!-- SCREEN 2: HINDI / HINGLISH INTAKE -->
+      <section id="step-2" class="screen card hidden" aria-labelledby="heading-step-2">
+        <div class="card-head">
+          <h2 id="heading-step-2" class="step-heading" tabindex="-1" data-i18n="s2_heading">2. Incident Intake (Voice or Text)</h2>
+          <p class="step-sub" data-i18n="s2_sub">Describe what happened naturally in Hindi, Hinglish, or English.</p>
+        </div>
+
+        <div class="voice-block">
+          <button id="btn-voice" class="btn-voice" type="button" aria-pressed="false">
+            <svg class="voice-eq-svg" width="28" height="22" viewBox="0 0 28 22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+              <line class="eq-bar eb-1" x1="4" y1="8" x2="4" y2="14"></line>
+              <line class="eq-bar eb-2" x1="9" y1="5" x2="9" y2="17"></line>
+              <line class="eq-bar eb-3" x1="14" y1="3" x2="14" y2="19"></line>
+              <line class="eq-bar eb-4" x1="19" y1="6" x2="19" y2="16"></line>
+              <line class="eq-bar eb-5" x1="24" y1="9" x2="24" y2="13"></line>
+            </svg>
+            <span class="voice-label" data-i18n="s2_voice_btn">Speak Incident Details</span>
+          </button>
+          <p id="voice-hint" class="voice-hint" data-i18n="s2_voice_hint">You can pause while speaking and mix Hindi &amp; English freely.</p>
+        </div>
+
+        <div class="field-group mt-16">
+          <label class="field-label" for="intake-text" data-i18n="s2_text_label">Or type details below (Hindi / Hinglish / English):</label>
+          <textarea
+            id="intake-text"
+            rows="4"
+            placeholder="Example: Today at 10 AM machine operator Suresh's right hand was injured in the press machine. Taken to City Hospital; doctor advised 1 month off work."
+            data-i18n-placeholder="s2_placeholder"
+          ></textarea>
+        </div>
+
+        <div class="chips-wrap mt-12" role="group" aria-label="Quick tap answers">
+          <span class="chips-label" data-i18n="s2_chips_label">Quick-add facts (1 tap):</span>
+          <button class="chip" type="button" data-append=" कर्मचारी का ESI कार्ड नहीं बना है।">
+            <span aria-hidden="true">✖</span>
+            <span data-i18n="chip_no_esi">No ESI Card</span>
+          </button>
+          <button class="chip" type="button" data-append=" कर्मचारी का ESI कार्ड बना हुआ है।">
+            <span aria-hidden="true">🟣</span>
+            <span data-i18n="chip_yes_esi">ESI Covered</span>
+          </button>
+          <button class="chip" type="button" data-append=" हादसा फैक्ट्री परिसर के अंदर हुआ।">
+            <span aria-hidden="true">🏭</span>
+            <span data-i18n="chip_premises">Inside Factory</span>
+          </button>
+          <button class="chip" type="button" data-append=" डॉक्टर ने 25 दिन आराम बताया है।">
+            <span aria-hidden="true">📅</span>
+            <span data-i18n="chip_20plus">20+ Days Off</span>
+          </button>
+          <button id="btn-fill-demo-story" class="chip chip-demo" type="button">
+            <span aria-hidden="true">🧪</span>
+            <span data-i18n="chip_demo">Case 1: Serious (7d)</span>
+          </button>
+          <button class="chip chip-demo-alt" type="button" data-fill-case="case2">
+            <span aria-hidden="true">🩹</span>
+            <span data-i18n="chip_case2">Case 2: Minor (2d)</span>
+          </button>
+          <button class="chip chip-demo-alt" type="button" data-fill-case="case3">
+            <span aria-hidden="true">🟣</span>
+            <span data-i18n="chip_case3">Case 3: ESIC Route</span>
+          </button>
+          <button class="chip chip-demo-alt" type="button" data-fill-case="case4">
+            <span aria-hidden="true">⚠</span>
+            <span data-i18n="chip_case4">Case 4: Proof Needed</span>
+          </button>
+        </div>
+
+        <p id="intake-empty" class="empty-hint" data-i18n="s2_empty">Speak or type the incident above, then click Submit Incident below.</p>
+        <p class="reassure-note" data-i18n="s2_autosave">Take your time — your typed notes auto-save safely on this device.</p>
+
+        <div id="intake-loading" class="loading-card hidden" aria-live="polite"></div>
+        <div id="intake-result" class="result-box hidden"></div>
+      </section>
+
+      <!-- SCREEN 3: CHECKS & COVERAGE VERDICT -->
+      <section id="step-3" class="screen card hidden" aria-labelledby="heading-step-3">
+        <div class="card-head">
+          <h2 id="heading-step-3" class="step-heading" tabindex="-1" data-i18n="s3_heading">3. Statutory &amp; Policy Checks</h2>
+          <p class="step-sub" data-i18n="s3_sub">Deterministic Code on Social Security, 2020 rules cross-checked against your policy clauses.</p>
+        </div>
+
+        <p id="check-empty" class="empty-hint" data-i18n="s3_empty">Click Run Statutory Checks below to calculate deadlines, flags, and preliminary coverage verdict.</p>
+
+        <div id="check-loading" class="loading-card hidden" aria-live="polite"></div>
+        <div id="check-result" class="result-box hidden"></div>
+      </section>
+
+      <!-- SCREEN 4: DRAFT CLAIM PACK -->
+      <section id="step-4" class="screen card hidden" aria-labelledby="heading-step-4">
+        <div class="card-head">
+          <h2 id="heading-step-4" class="step-heading" tabindex="-1" data-i18n="s4_heading">4. Draft Claim Pack</h2>
+          <p class="step-sub" data-i18n="s4_sub">5-line Hindi summary with audio, insurer letter, authority report, witness form, and document checklist.</p>
+        </div>
+
+        <p id="draft-empty" class="empty-hint" data-i18n="s4_empty">Click Generate Claim Pack below to prepare all draft letters, witness template, and checklist.</p>
+
+        <div id="draft-loading" class="loading-card hidden" aria-live="polite"></div>
+        <div id="draft-result" class="result-box hidden"></div>
+      </section>
+
+      <!-- STICKY BOTTOM ACTION BAR (Steps 1-4) -->
+      <div id="bottom-bar" class="bottom-bar hidden no-print">
+        <button id="btn-nav-back" class="btn-secondary btn-back" type="button">
+          <span aria-hidden="true">←</span>
+          <span data-i18n="nav_back">Back</span>
+        </button>
+
+        <button id="btn-upload-policy" class="btn-primary btn-bar-primary hidden" type="button">
+          <span aria-hidden="true">📄</span>
+          <span data-i18n="nav_read_policy">Read Policy PDF</span>
+        </button>
+        <button id="btn-goto-step-2" class="btn-primary btn-bar-primary hidden" type="button">
+          <span data-i18n="nav_to_step2">Next: Incident Intake</span>
+          <span aria-hidden="true">→</span>
+        </button>
+
+        <button id="btn-submit-intake" class="btn-primary btn-bar-primary hidden" type="button">
+          <span aria-hidden="true">🗣</span>
+          <span data-i18n="nav_submit_intake">Submit Incident</span>
+        </button>
+        <button id="btn-goto-step-3" class="btn-primary btn-bar-primary hidden" type="button">
+          <span aria-hidden="true">⚖</span>
+          <span data-i18n="nav_to_step3">Next: Run Checks →</span>
+        </button>
+
+        <button id="btn-run-check" class="btn-primary btn-bar-primary hidden" type="button">
+          <span aria-hidden="true">⚖</span>
+          <span data-i18n="nav_run_checks">Run Statutory Checks</span>
+        </button>
+        <button id="btn-goto-step-4" class="btn-primary btn-bar-primary hidden" type="button">
+          <span aria-hidden="true">📁</span>
+          <span data-i18n="nav_to_step4">Next: Claim Pack →</span>
+        </button>
+
+        <button id="btn-generate-draft" class="btn-primary btn-bar-primary hidden" type="button">
+          <span aria-hidden="true">📁</span>
+          <span data-i18n="nav_gen_draft">Generate Claim Pack</span>
+        </button>
+        <button id="btn-bottom-print" class="btn-primary btn-bar-primary hidden" type="button">
+          <span aria-hidden="true">🖨</span>
+          <span data-i18n="nav_print">Print / Save PDF</span>
         </button>
       </div>
+    </div>
 
-      <div class="chips-wrap mt-sm" aria-label="Quick answers">
-        <span class="chips-label">तेज़ उत्तर जोड़ें (Quick tap):</span>
-        <button class="chip" type="button" data-append=" कर्मचारी का ESI कार्ड नहीं बना है।">ESI कार्ड नहीं है</button>
-        <button class="chip" type="button" data-append=" कर्मचारी का ESI कार्ड बना हुआ है।">ESI कार्ड बना है</button>
-        <button class="chip" type="button" data-append=" हादसा फैक्ट्री परिसर के अंदर हुआ।">फैक्ट्री परिसर में</button>
-        <button class="chip" type="button" data-append=" डॉक्टर ने 25 दिन आराम बताया है।">20+ दिन छुट्टी</button>
+    <!-- DESKTOP CASE DOSSIER SIDEBAR (>= 1024px, Steps 1-4) -->
+    <aside id="case-sidebar" class="case-sidebar card no-print" aria-label="Case dossier summary">
+      <div class="sidebar-head">
+        <h2 data-i18n="sidebar_title">Case Dossier</h2>
+        <span class="sidebar-badge" data-i18n="sidebar_live">Live</span>
       </div>
-
-      <div id="intake-loading" class="loading hidden">घटना का विवरण निकाला जा रहा है…</div>
-      <div id="intake-result" class="result-box hidden"></div>
-    </section>
-
-    <!-- STEP 3: CHECKS & COVERAGE VERDICT -->
-    <section id="step-3" class="card">
-      <div class="card-head">
-        <h2>3. नियम और कवरेज जांच</h2>
-        <span class="hint">Code on Social Security, 2020 + Policy Clauses</span>
+      <div id="sidebar-content" class="sidebar-content">
+        <p class="empty-hint" data-i18n="sidebar_empty">Load a policy or start the demo to see a live structured summary here.</p>
       </div>
-
-      <button id="btn-run-check" class="btn-primary btn-full" type="button">
-        नियम और कवरेज जांचें (Run Checks)
-      </button>
-
-      <div id="check-loading" class="loading hidden">नियमों और समय-सीमा की जांच हो रही है…</div>
-      <div id="check-result" class="result-box hidden"></div>
-    </section>
-
-    <!-- STEP 4: DRAFT CLAIM FILE -->
-    <section id="step-4" class="card">
-      <div class="card-head">
-        <h2>4. ड्राफ्ट क्लेम फाइल</h2>
-        <span class="hint">अंग्रेज़ी पत्र + 5-लाइन हिंदी सारांश + दस्तावेज़ सूची</span>
-      </div>
-
-      <button id="btn-generate-draft" class="btn-primary btn-full" type="button">
-        ड्राफ्ट क्लेम फाइल बनाएं (Generate Claim File)
-      </button>
-
-      <div id="draft-loading" class="loading hidden">ड्राफ्ट पत्र और सारांश तैयार हो रहा है…</div>
-      <div id="draft-result" class="result-box hidden"></div>
-    </section>
+    </aside>
   </main>
 
-  <footer class="app-footer">
-    <p>ClaimSaathi केवल डेमो सहायता के लिए है। कृपया किसी भी वास्तविक क्लेम के लिए अपने इंश्योरेंस ब्रोकर से संपर्क करें।</p>
+  <footer class="app-footer no-print">
+    <div class="app-footer-inner">
+      <p class="footer-tech" lang="en">ClaimSaathi · Built with Gemini 4, Cloud Run &amp; Google Cloud</p>
+      <p class="footer-note" data-i18n="footer_note">Draft preparation aid only — always review with your insurance broker before filing.</p>
+      <div class="footer-links">
+        <button id="btn-open-shortcuts" class="footer-shortcut-btn" type="button">
+          <span aria-hidden="true">⌨</span>
+          <span data-i18n="btn_shortcuts">Keyboard Shortcuts (?)</span>
+        </button>
+      </div>
+    </div>
   </footer>
 
-  <script src="/static/app.js"></script>
+  <!-- Native accessible confirmation modal before wiping a session -->
+  <dialog id="confirm-delete-modal" class="app-modal no-print" aria-labelledby="del-modal-title">
+    <div class="modal-body">
+      <h2 id="del-modal-title" class="modal-title" data-i18n="del_modal_title">Delete this session?</h2>
+      <p class="modal-desc" data-i18n="del_modal_desc">This permanently removes the uploaded policy, incident details, checks, and draft claim pack from this session.</p>
+      <div class="modal-actions">
+        <button id="btn-cancel-delete" class="btn-secondary" type="button" data-i18n="del_cancel">Cancel</button>
+        <button id="btn-confirm-delete" class="btn-danger" type="button" data-i18n="del_confirm">Yes, Delete Session</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Native accessible keyboard shortcuts dialog -->
+  <dialog id="shortcuts-modal" class="app-modal no-print" aria-labelledby="sc-modal-title">
+    <div class="modal-body">
+      <h2 id="sc-modal-title" class="modal-title" data-i18n="sc_title">Keyboard Shortcuts</h2>
+      <ul class="shortcut-list">
+        <li><kbd>1</kbd>–<kbd>4</kbd> <span data-i18n="sc_steps">Jump to unlocked workflow step</span></li>
+        <li><kbd>L</kbd> <span data-i18n="sc_lang">Toggle English / Hindi</span></li>
+        <li><kbd>A</kbd> <span data-i18n="sc_a11y">Toggle Accessibility &amp; Screen Reader panel</span></li>
+        <li><kbd>?</kbd> <span data-i18n="sc_help">Open this shortcuts guide</span></li>
+        <li><kbd>Esc</kbd> <span data-i18n="sc_esc">Close open dialog or popover</span></li>
+      </ul>
+      <div class="modal-actions">
+        <button id="btn-close-shortcuts" class="btn-primary" type="button" data-i18n="sc_close">Done</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="/static/app.js" defer></script>
 </body>
 </html>

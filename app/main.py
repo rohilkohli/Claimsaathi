@@ -7,11 +7,21 @@ import uuid
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, File, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
+from app.calendar_ics import build_deadlines_ics
 from app.checker import run_coverage_check
 from app.config import Settings, get_settings
+from app.doc_photo import (
+    MAX_IMAGE_BYTES,
+    analyze_document_photo,
+    check_doc_consistency,
+    detect_image_mime,
+    fill_letter_gaps,
+    tick_matching_checklist,
+)
 from app.drafter import generate_claim_pack
 from app.gemini_client import GeminiCallError, GeminiClient
 from app.intake import process_intake
@@ -20,6 +30,7 @@ from app.policy_reader import read_policy_pdf
 from app.rate_limit import IPRateLimiter
 from app.schemas import CaseRecord, CheckRequest, IntakeRequest, IntakeTurn
 from app.store import CaseStore
+from app.tts import synthesize_hindi_summary
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
@@ -31,6 +42,7 @@ rate_limiter = IPRateLimiter(
 )
 
 app = FastAPI(title="ClaimSaathi", version="0.1.0")
+app.add_middleware(GZipMiddleware, minimum_size=500)
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 
@@ -61,11 +73,39 @@ def _get_gemini() -> GeminiClient:
 async def privacy_access_log(request: Request, call_next):
     start = time.perf_counter()
     response = await call_next(request)
-    if not request.url.path.startswith("/static"):
+    path = request.url.path
+
+    # Enterprise security headers
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Permissions-Policy", "geolocation=(), payment=(), usb=()")
+    response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    response.headers.setdefault(
+        "Content-Security-Policy",
+        "default-src 'self'; "
+        "script-src 'self'; "
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+        "font-src 'self' https://fonts.gstatic.com; "
+        "img-src 'self' data: blob:; "
+        "media-src 'self' blob:; "
+        "connect-src 'self'; "
+        "frame-ancestors 'none'; "
+        "base-uri 'self'; "
+        "form-action 'self'",
+    )
+
+    # Differentiated caching policy
+    if path.startswith("/static/") or path == "/favicon.ico":
+        response.headers.setdefault("Cache-Control", "public, max-age=86400")
+    elif path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store"
+
+    if not path.startswith("/static"):
         log_event(
             "http_request",
             method=request.method,
-            endpoint=request.url.path,
+            endpoint=path,
             status_code=response.status_code,
             latency_ms=int((time.perf_counter() - start) * 1000),
         )
@@ -75,6 +115,16 @@ async def privacy_access_log(request: Request, call_next):
 @app.get("/")
 def serve_index() -> FileResponse:
     return FileResponse(STATIC_DIR / "index.html")
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+def serve_favicon() -> FileResponse:
+    return FileResponse(STATIC_DIR / "favicon.svg", media_type="image/svg+xml")
+
+
+@app.get("/robots.txt", include_in_schema=False)
+def serve_robots() -> Response:
+    return Response("User-agent: *\nAllow: /\n", media_type="text/plain")
 
 
 @app.get("/health")
@@ -242,7 +292,108 @@ def create_draft(
         raise HTTPException(status_code=502, detail="AI service temporarily unavailable.") from exc
 
     record.claim_file = pack
+    store.delete_summary_audio(record.case_id)
     store.save_case(record)
+    return record
+
+
+@app.get("/api/cases/{case_id}/draft/audio")
+def get_draft_summary_audio(case_id: str, request: Request) -> Response:
+    record = _get_case_or_404(case_id)
+    if record.claim_file is None or not record.claim_file.owner_summary_hi:
+        raise HTTPException(status_code=400, detail="Please generate the draft claim file first.")
+
+    cached = store.get_summary_audio(record.case_id)
+    if cached is not None:
+        return Response(content=cached, media_type="audio/wav", headers={"X-Audio-Cache": "HIT"})
+
+    _enforce_rate_limit(request)
+    try:
+        wav_bytes = synthesize_hindi_summary(
+            record.claim_file.owner_summary_hi,
+            case_id=record.case_id,
+            settings=settings,
+        )
+    except GeminiCallError as exc:
+        raise HTTPException(status_code=502, detail="Audio synthesis temporarily unavailable.") from exc
+
+    store.save_summary_audio(record.case_id, wav_bytes)
+    return Response(content=wav_bytes, media_type="audio/wav", headers={"X-Audio-Cache": "MISS"})
+
+
+@app.get("/api/cases/{case_id}/deadlines.ics")
+def download_deadlines_ics(case_id: str) -> Response:
+    record = _get_case_or_404(case_id)
+    if record.checks is None:
+        raise HTTPException(status_code=400, detail="Please run rule checks first.")
+    dated = [d for d in record.checks.deadlines if d.due_date]
+    if not dated:
+        raise HTTPException(status_code=400, detail="No dated deadlines available yet.")
+
+    ics_body = build_deadlines_ics(
+        dated,
+        case_id=record.case_id,
+        policy_number=record.policy.policy_number if record.policy else None,
+    )
+    return Response(
+        content=ics_body,
+        media_type="text/calendar; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="claimsaathi-deadlines.ics"'},
+    )
+
+
+@app.post("/api/cases/{case_id}/documents/photo", response_model=CaseRecord)
+async def upload_document_photo(
+    case_id: str,
+    file: UploadFile = File(...),
+    _: None = Depends(_enforce_rate_limit),
+) -> CaseRecord:
+    record = _get_case_or_404(case_id)
+    if record.claim_file is None:
+        raise HTTPException(status_code=400, detail="Please generate the draft claim file first.")
+
+    # Process image bytes strictly in memory only; never save to GCS or disk.
+    image_bytes = await file.read(MAX_IMAGE_BYTES + 1)
+    if len(image_bytes) > MAX_IMAGE_BYTES:
+        raise HTTPException(status_code=413, detail="Image exceeds 8 MB limit.")
+    mime_type = detect_image_mime(image_bytes)
+    if mime_type is None:
+        raise HTTPException(status_code=400, detail="Only JPEG, PNG, or WebP images are accepted.")
+
+    try:
+        photo_facts = analyze_document_photo(
+            image_bytes,
+            mime_type,
+            case_id=record.case_id,
+            gemini=_get_gemini(),
+            settings=settings,
+        )
+    except GeminiCallError as exc:
+        raise HTTPException(status_code=502, detail="AI service temporarily unavailable.") from exc
+    finally:
+        del image_bytes
+
+    record.scanned_docs.append(photo_facts)
+    record.claim_file.document_checklist = tick_matching_checklist(
+        record.claim_file.document_checklist, photo_facts.doc_type
+    )
+    record.claim_file.intimation_letter_en = fill_letter_gaps(
+        record.claim_file.intimation_letter_en, photo_facts, record.intake
+    )
+    if record.claim_file.authority_report is not None:
+        record.claim_file.authority_report.report_letter_en = fill_letter_gaps(
+            record.claim_file.authority_report.report_letter_en, photo_facts, record.intake
+        )
+    if record.claim_file.witness_statement_hi:
+        record.claim_file.witness_statement_hi = fill_letter_gaps(
+            record.claim_file.witness_statement_hi, photo_facts, record.intake
+        )
+
+    record.consistency_warnings = check_doc_consistency(
+        record.intake, record.scanned_docs, record.intake_turns
+    )
+    store.save_case(record)
+    log_event("doc_photo_scanned", case_id=record.case_id, status=photo_facts.doc_type)
     return record
 
 

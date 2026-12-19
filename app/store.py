@@ -69,6 +69,10 @@ class CaseStore:
         self.settings.local_store_dir.mkdir(parents=True, exist_ok=True)
         return self.settings.local_store_dir / f"{case_id}_policy.pdf"
 
+    def _local_audio_path(self, case_id: str) -> Path:
+        self.settings.local_store_dir.mkdir(parents=True, exist_ok=True)
+        return self.settings.local_store_dir / f"{case_id}_summary.wav"
+
     def create_case(self, case_id: str) -> CaseRecord:
         now = datetime.now(timezone.utc).isoformat()
         record = CaseRecord(case_id=case_id, created_at=now, updated_at=now)
@@ -160,6 +164,51 @@ class CaseStore:
         local_pdf.write_bytes(pdf_bytes)
         return str(local_pdf)
 
+    def get_summary_audio(self, case_id: str) -> bytes | None:
+        bucket = self._get_bucket()
+        if bucket is not None:
+            try:
+                blob = bucket.blob(f"cases/{case_id}_summary.wav")
+                if blob.exists():
+                    return blob.download_as_bytes()
+            except (PermissionDenied, Forbidden, DefaultCredentialsError, Exception) as exc:
+                self._gcs_disabled = True
+                self._log_backend_once("local_tmp_fallback", type(exc).__name__)
+
+        local_audio = self._local_audio_path(case_id)
+        if local_audio.exists():
+            return local_audio.read_bytes()
+        return None
+
+    def save_summary_audio(self, case_id: str, wav_bytes: bytes) -> None:
+        bucket = self._get_bucket()
+        if bucket is not None:
+            try:
+                blob = bucket.blob(f"cases/{case_id}_summary.wav")
+                blob.upload_from_string(wav_bytes, content_type="audio/wav")
+                return
+            except (PermissionDenied, Forbidden, DefaultCredentialsError, Exception) as exc:
+                self._gcs_disabled = True
+                self._log_backend_once("local_tmp_fallback", type(exc).__name__)
+
+        self._local_audio_path(case_id).write_bytes(wav_bytes)
+
+    def delete_summary_audio(self, case_id: str) -> None:
+        bucket = self._get_bucket()
+        if bucket is not None:
+            try:
+                blob = bucket.blob(f"cases/{case_id}_summary.wav")
+                if blob.exists():
+                    blob.delete()
+            except Exception:
+                pass
+        local_audio = self._local_audio_path(case_id)
+        try:
+            if local_audio.exists():
+                local_audio.unlink()
+        except Exception:
+            pass
+
     def delete_case(self, case_id: str) -> None:
         fs = self._get_firestore()
         if fs is not None:
@@ -170,7 +219,11 @@ class CaseStore:
 
         bucket = self._get_bucket()
         if bucket is not None:
-            for obj_name in (f"cases/{case_id}.json", f"uploads/{case_id}/policy.pdf"):
+            for obj_name in (
+                f"cases/{case_id}.json",
+                f"cases/{case_id}_summary.wav",
+                f"uploads/{case_id}/policy.pdf",
+            ):
                 try:
                     blob = bucket.blob(obj_name)
                     if blob.exists():
@@ -178,7 +231,11 @@ class CaseStore:
                 except Exception:
                     pass
 
-        for p in (self._local_case_path(case_id), self._local_pdf_path(case_id)):
+        for p in (
+            self._local_case_path(case_id),
+            self._local_pdf_path(case_id),
+            self._local_audio_path(case_id),
+        ):
             try:
                 if p.exists():
                     p.unlink()

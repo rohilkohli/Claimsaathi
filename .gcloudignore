@@ -8,7 +8,6 @@ __pycache__/
 .tmp_cases/
 samples/real/
 evals/
-tests/
 infra/
 README.md
 DECISIONS.md

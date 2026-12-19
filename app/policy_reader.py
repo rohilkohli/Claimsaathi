@@ -20,7 +20,7 @@ Extract the policy facts into the requested JSON schema accurately:
 4. insured_address: Full address of the insured / place of employment from the Policy Schedule.
 5. period_from & period_to: Policy start and end dates normalized to YYYY-MM-DD.
 6. employees_covered: Total integer count of employees covered across all categories.
-7. employee_categories: List of every category row in the Schedule with count and estimated annual wages.
+7. employee_categories: List of every category row in the Schedule with `category`, `count`, `estimated_annual_wages` (raw string), and `annual_wages_amount` (plain numeric rupee total for that category, e.g., `54,00,000` -> `5400000`).
 8. extensions: List of opted extensions (include "Medical Expenses Extension" and "Occupational Disease Extension" or exact wording if present).
 9. exclusions: List EVERY exclusion item from the Exclusions section. For each exclusion:
    - label: item label such as "(a)", "(b)", etc.

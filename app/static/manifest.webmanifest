@@ -1,0 +1,17 @@
+{
+  "name": "ClaimSaathi — Workmen's Compensation Claims Copilot",
+  "short_name": "ClaimSaathi",
+  "description": "Hindi-first Workmen's Compensation claims compliance copilot for Indian MSMEs.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F7F8FA",
+  "theme_color": "#0F294A",
+  "icons": [
+    {
+      "src": "/static/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

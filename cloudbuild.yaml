@@ -1,12 +1,30 @@
+substitutions:
+  _TAG: latest
+
 steps:
   - name: gcr.io/cloud-builders/docker
     args:
       - build
       - -t
-      - asia-south1-docker.pkg.dev/$PROJECT_ID/claimsaathi/claimsaathi:$SHORT_SHA
+      - asia-south1-docker.pkg.dev/$PROJECT_ID/claimsaathi/claimsaathi:$_TAG
       - -t
       - asia-south1-docker.pkg.dev/$PROJECT_ID/claimsaathi/claimsaathi:latest
       - .
+
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - run
+      - --rm
+      - -v
+      - /workspace/tests:/app/tests:ro
+      - asia-south1-docker.pkg.dev/$PROJECT_ID/claimsaathi/claimsaathi:$_TAG
+      - python
+      - -m
+      - unittest
+      - discover
+      - -s
+      - tests
+      - -v
 
   - name: gcr.io/cloud-builders/docker
     args:
@@ -20,11 +38,11 @@ steps:
       - run
       - deploy
       - claimsaathi
-      - --image=asia-south1-docker.pkg.dev/$PROJECT_ID/claimsaathi/claimsaathi:$SHORT_SHA
+      - --image=asia-south1-docker.pkg.dev/$PROJECT_ID/claimsaathi/claimsaathi:$_TAG
       - --region=asia-south1
       - --service-account=claimsaathi-run-sa@$PROJECT_ID.iam.gserviceaccount.com
       - --set-secrets=GEMINI_API_KEY=gemini-api-key:latest
-      - --set-env-vars=MODEL_FAST=gemini-4-hydrogen,MODEL_REASON=gemini-4-neon,MODEL_FALLBACK=gemini-3.8-flash,GOOGLE_CLOUD_PROJECT=$PROJECT_ID,BUCKET=geminisprint26del-4623-policies
+      - --set-env-vars=MODEL_FAST=gemini-4-hydrogen,MODEL_REASON=gemini-4-neon,MODEL_FALLBACK=gemini-3.8-flash,MODEL_TTS=gemini-3.8-flash-tts,GOOGLE_CLOUD_PROJECT=$PROJECT_ID,BUCKET=geminisprint26del-4623-policies
       - --min-instances=0
       - --max-instances=3
       - --memory=512Mi
@@ -35,7 +53,7 @@ steps:
       - --quiet
 
 images:
-  - asia-south1-docker.pkg.dev/$PROJECT_ID/claimsaathi/claimsaathi:$SHORT_SHA
+  - asia-south1-docker.pkg.dev/$PROJECT_ID/claimsaathi/claimsaathi:$_TAG
   - asia-south1-docker.pkg.dev/$PROJECT_ID/claimsaathi/claimsaathi:latest
 
 options:

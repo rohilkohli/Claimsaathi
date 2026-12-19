@@ -12,6 +12,10 @@ class EmployeeCategory(BaseModel):
     estimated_annual_wages: str | None = Field(
         default=None, description="Wage note or figure if declared in the Schedule"
     )
+    annual_wages_amount: float | None = Field(
+        default=None,
+        description="Numeric total annual wages in rupees for this category as a plain number (e.g. 5400000 for 54,00,000)",
+    )
 
 
 class QuotedClause(BaseModel):
@@ -91,6 +95,10 @@ class IncidentIntake(BaseModel):
     worker_age: int | None = Field(default=None, description="Worker age in years if stated")
     job_role: str | None = Field(default=None, description="Worker role/category, e.g. machine operator, helper, driver")
     monthly_wage_known: bool | None = Field(default=None, description="Whether monthly wage was provided")
+    monthly_wage_amount: float | None = Field(
+        default=None,
+        description="Numeric monthly wage in rupees if stated by the owner (e.g. 25000); never calculate compensation",
+    )
     monthly_wage_note: str | None = Field(default=None, description="Wage details if stated, without calculating compensation")
     accident_date: str | None = Field(default=None, description="YYYY-MM-DD resolved relative to today")
     accident_time: str | None = Field(default=None, description="Time of accident if stated")
@@ -153,6 +161,47 @@ class DocumentItem(BaseModel):
     doc_en: str
     doc_hi: str
     required: bool = True
+    checked: bool = False
+    matched_doc_type: str | None = None
+
+
+class ExtractedDocPhoto(BaseModel):
+    doc_type: Literal[
+        "hospital_slip",
+        "medical_bill",
+        "attendance_wage_register",
+        "police_report",
+        "worker_id_card",
+        "policy_copy",
+        "other",
+    ] = Field(description="Classified document type")
+    hospital_name: str | None = Field(default=None, description="Hospital or clinic name if printed")
+    document_date: str | None = Field(
+        default=None, description="Date printed on the document normalized to YYYY-MM-DD"
+    )
+    injured_body_part: str | None = Field(
+        default=None, description="Injured body part if mentioned, e.g. 'right hand', 'left leg'"
+    )
+    bill_amount: str | None = Field(
+        default=None,
+        description="Printed total amount on a medical bill/slip ONLY; never calculate compensation",
+    )
+    worker_name: str | None = Field(default=None, description="Worker name if shown on the document")
+    id_last4: str | None = Field(
+        default=None,
+        description="If an ID card appears, ONLY masked last 4 digits like 'XXXX-1234', NEVER the full ID number",
+    )
+
+
+class ConsistencyMismatch(BaseModel):
+    field: Literal["date", "body_part", "hospital"]
+    field_label_hi: str
+    incident_value: str
+    document_value: str
+    doc_type: str
+    message_hi: str = (
+        "बीमा कंपनियां अलग-अलग जानकारी पर क्लेम रोकती हैं — भेजने से पहले ठीक करें"
+    )
 
 
 class CoverageLLMVerdict(BaseModel):
@@ -198,6 +247,28 @@ class ClaimPackLLM(BaseModel):
     )
 
 
+class AuthorityReportLLM(BaseModel):
+    report_letter_en: str = Field(
+        description="Formal English accident report letter to the Competent Authority under Code on Social Security, 2020 s.73; include 'Format may differ by state; confirm with your broker.' and [to be filled] for gaps; never calculate rupee amounts"
+    )
+    hindi_note_3lines: list[str] = Field(
+        description="Exactly 3 concise Hindi lines explaining what this Competent Authority report is and reminding the owner to confirm state format with their broker"
+    )
+
+
+class AuthorityReportDraft(BaseModel):
+    banner_en: str = (
+        "DRAFT ONLY — Review with your broker before submitting. "
+        "Format may differ by state; confirm with your broker."
+    )
+    banner_hi: str = (
+        "ड्राफ्ट (मसौदा) — जमा करने से पहले अपने ब्रोकर से जांच लें। "
+        "राज्य के अनुसार फॉर्मेट अलग हो सकता है; ब्रोकर से पुष्टि करें।"
+    )
+    report_letter_en: str
+    hindi_note_3lines: list[str]
+
+
 class ClaimPack(BaseModel):
     banner_en: str = (
         "DRAFT ONLY — Review with your insurance broker before sending. "
@@ -210,6 +281,8 @@ class ClaimPack(BaseModel):
     intimation_letter_en: str
     owner_summary_hi: list[str]
     document_checklist: list[DocumentItem] = Field(default_factory=list)
+    authority_report: AuthorityReportDraft | None = None
+    witness_statement_hi: str | None = None
 
 
 class IntakeTurn(BaseModel):
@@ -227,6 +300,8 @@ class CaseRecord(BaseModel):
     intake_turns: list[IntakeTurn] = Field(default_factory=list)
     checks: CoverageVerdict | None = None
     claim_file: ClaimPack | None = None
+    scanned_docs: list[ExtractedDocPhoto] = Field(default_factory=list)
+    consistency_warnings: list[ConsistencyMismatch] = Field(default_factory=list)
 
 
 class IntakeRequest(BaseModel):

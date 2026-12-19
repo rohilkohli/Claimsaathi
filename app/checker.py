@@ -8,7 +8,14 @@ from typing import Any
 
 from app.config import Settings, get_settings
 from app.gemini_client import GeminiClient
-from app.rules_engine import TOOL_DECLARATIONS, check_esi_route, compute_deadlines, execute_tool, list_missing_docs
+from app.rules_engine import (
+    TOOL_DECLARATIONS,
+    check_esi_route,
+    check_wage_and_category,
+    compute_deadlines,
+    execute_tool,
+    list_missing_docs,
+)
 from app.schemas import (
     CitedClause,
     CoverageLLMVerdict,
@@ -141,6 +148,14 @@ def run_coverage_check(
 
     flags: list[RuleFlag] = [RuleFlag(**esi_res["flag"])]
     for f in deadlines_res["flags"]:
+        flags.append(RuleFlag(**f))
+
+    wage_res = check_wage_and_category(
+        job_role=intake.job_role,
+        monthly_wage_amount=intake.monthly_wage_amount,
+        employee_categories=[c.model_dump() for c in policy.employee_categories] if policy else None,
+    )
+    for f in wage_res["flags"]:
         flags.append(RuleFlag(**f))
 
     deadlines = [DeadlineItem(**d) for d in deadlines_res["deadlines"]]

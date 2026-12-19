@@ -5,8 +5,8 @@
 ## What It Does
 1. **Policy Reader & Quote Verifier**: Uploads a WC policy PDF, extracts structured policy facts via `gemini-4-hydrogen`, quotes exclusions and the claim notice clause verbatim with page numbers, and verifies every quote deterministically against the PDF page text.
 2. **Hindi / Hinglish Intake**: Accepts Hindi or Hinglish incident descriptions (plus optional `hi-IN` Web Speech API voice input and quick-tap chips), extracts structured facts, and asks short Hindi follow-up questions for missing details.
-3. **Deterministic Statutory Checks & Verdict**: Uses `gemini-4-neon` with Python function calling (`check_esi_route`, `compute_deadlines`, `list_missing_docs`) backed by `rules.yaml` (Code on Social Security, 2020, effective 21 Nov 2025). Never relies on LLM date math or threshold guesses.
-4. **Draft Claim File**: Produces a formal English intimation letter to the insurer, a 5-line Hindi owner summary, and a document checklist—clearly marked **DRAFT — Review with your broker** with missing values shown as `[to be filled]`.
+3. **Deterministic Statutory & Schedule Checks (`rules.yaml` + Policy Schedule)**: Uses `gemini-4-neon` with Python function calling (`check_esi_route`, `compute_deadlines`, `list_missing_docs`) plus deterministic schedule headcount/wage checks (`check_wage_and_category`) comparing the worker's category and monthly wage against declared averages (`1.25x` warning threshold, source `Policy schedule p.1`), and exports `.ics` calendar reminders (`📅 रिमाइंडर जोड़ें`).
+4. **Draft Claim File, Authority Report, Witness Template, Photo Checklist & Share**: Produces a formal English insurer intimation letter, a conditional Competent Authority report draft (`Code on Social Security, 2020 s.73`, shown only when the 7-day authority deadline triggers), a printable Hindi **"गवाह का बयान" (Witness Statement)** template prefilled from case facts with `[to be filled]` gaps, a 5-line Hindi owner summary (with **"🔊 सुनें"** `gemini-3.8-flash-tts` audio), **"📷 दस्तावेज़ की फोटो"** in-memory document photo scanning + consistency warnings (`date`, `body_part`, `hospital`) + ID masking, a **"📲 ब्रोकर को भेजें"** WhatsApp share link (`https://wa.me/?text=`, owner picks recipient), and an interactive checklist—all marked **DRAFT — Review with your broker** with `[to be filled]` placeholders.
 
 ## Architecture
 - **Backend / Frontend**: Python 3.12 (tested locally on 3.15) + FastAPI serving a plain HTML/CSS/JS mobile web page (`app/static/`), packaged in `Dockerfile` for Cloud Run (`asia-south1`, `min-instances=0`, `max-instances=3`).
@@ -99,10 +99,10 @@ Covers `rules_engine` thresholds (`3d`, `20d`, `21d`, `death`, leap-year `s.82(1
 .\.venv\Scripts\python.exe evals\eval_suite.py
 ```
 - `evals/policy_eval.py`: **12/12** checks passed, **7/7** quotes verified.
-- `evals/eval_suite.py`: **16/16** passed (**4/4** baseline cases from `samples/test_cases.md`, boundary cases, and **3/3** prompt-injection attacks including malicious policy PDF & owner ESIC/rupee-math overrides).
+- `evals/eval_suite.py`: **23 cases** (16 core + prompt-injection cases, 4 Batch A cases via `--only-batch-a`, and 3 Batch B photo/consistency/ID-masking cases via `--only-batch-b`).
 
 ## Phase 6: CI/CD & Teardown (Lean)
-- **CI/CD Pipeline**: [cloudbuild.yaml](cloudbuild.yaml) builds, pushes (`$SHORT_SHA` and `:latest`), and deploys `claimsaathi` to Cloud Run (`asia-south1`, `claimsaathi-run-sa`, `gemini-api-key:latest`, `min-instances=0`, `max-instances=3`).
+- **CI/CD Pipeline**: [cloudbuild.yaml](cloudbuild.yaml) uses a `_TAG` substitution (default: `latest`), runs all **20** offline `unittest` checks inside the built container (`CLAIMSAATHI_LOCAL_ONLY=1`) as a release gate **before** pushing or deploying, and then deploys `claimsaathi` to Cloud Run (`asia-south1`, `claimsaathi-run-sa`, `gemini-api-key:latest`, `min-instances=0`, `max-instances=3`).
   ```bash
   gcloud builds submit --config=cloudbuild.yaml --project=geminisprint26del-4623 .
   ```

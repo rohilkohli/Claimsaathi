@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 from functools import lru_cache
+import re
 from typing import Any
 
 import yaml
@@ -251,6 +252,111 @@ def list_missing_docs(
             items.append(DocumentItem(doc_en=entry["doc_en"], doc_hi=entry["doc_hi"], required=True).model_dump())
 
     return {"route": "wc", "documents": items}
+
+
+def _parse_indian_amount(val: str | float | int | None) -> float | None:
+    if val is None:
+        return None
+    if isinstance(val, (int, float)):
+        return float(val) if val > 0 else None
+    cleaned = re.sub(r"[^\d.]", "", str(val))
+    if not cleaned:
+        return None
+    try:
+        num = float(cleaned)
+        return num if num > 0 else None
+    except ValueError:
+        return None
+
+
+def _normalize_role_tokens(text: str) -> set[str]:
+    stop = {"and", "or", "the", "of", "workers", "worker", "staff"}
+    tokens: set[str] = set()
+    for raw in re.findall(r"[a-z]+", text.lower()):
+        if raw in stop:
+            continue
+        if len(raw) > 3 and raw.endswith("s"):
+            raw = raw[:-1]
+        tokens.add(raw)
+    return tokens
+
+
+def _match_employee_category(
+    job_role: str, employee_categories: list[dict[str, Any]]
+) -> dict[str, Any] | None:
+    role_tokens = _normalize_role_tokens(job_role)
+    if not role_tokens:
+        return None
+
+    best_match: dict[str, Any] | None = None
+    best_score = 0
+    for cat in employee_categories:
+        cat_name = str(cat.get("category") or "")
+        cat_tokens = _normalize_role_tokens(cat_name)
+        if not cat_tokens:
+            continue
+        if role_tokens.issubset(cat_tokens) or cat_tokens.issubset(role_tokens):
+            score = len(role_tokens & cat_tokens) + 10
+        else:
+            score = len(role_tokens & cat_tokens)
+        if score > best_score:
+            best_score = score
+            best_match = cat
+    return best_match if best_score > 0 else None
+
+
+def check_wage_and_category(
+    job_role: str | None,
+    monthly_wage_amount: float | None,
+    employee_categories: list[dict[str, Any]] | None,
+) -> dict[str, Any]:
+    """Deterministically compare worker role & monthly wage against Policy Schedule declarations."""
+    flags: list[dict[str, Any]] = []
+    if not employee_categories:
+        return {"matched_category": None, "category_avg_monthly_wage": None, "flags": flags}
+
+    matched = _match_employee_category(job_role, employee_categories) if job_role else None
+    if job_role and matched is None:
+        flags.append(
+            RuleFlag(
+                code="CATEGORY_NOT_IN_SCHEDULE",
+                severity="warning",
+                message_hi="कर्मचारी की श्रेणी पॉलिसी शेड्यूल में नहीं है — ब्रोकर से जांच करें।",
+                message_en="Worker category is not listed in the Policy Schedule — confirm coverage with your broker.",
+                source="Policy schedule p.1",
+            ).model_dump()
+        )
+        return {"matched_category": None, "category_avg_monthly_wage": None, "flags": flags}
+
+    avg_monthly: float | None = None
+    if matched is not None:
+        count = matched.get("count")
+        annual = matched.get("annual_wages_amount")
+        if annual is None:
+            annual = _parse_indian_amount(matched.get("estimated_annual_wages"))
+        else:
+            annual = float(annual)
+        if count and int(count) > 0 and annual and annual > 0:
+            avg_monthly = round(annual / int(count) / 12.0, 2)
+            if monthly_wage_amount is not None and monthly_wage_amount > 1.25 * avg_monthly:
+                flags.append(
+                    RuleFlag(
+                        code="WAGE_ABOVE_SCHEDULE_AVG",
+                        severity="warning",
+                        message_hi="घोषित वेतन से अधिक लगता है — ब्रोकर से जांच करें",
+                        message_en=(
+                            "Worker's monthly wage exceeds 1.25x the declared Policy Schedule category "
+                            "average — review with your broker."
+                        ),
+                        source="Policy schedule p.1",
+                    ).model_dump()
+                )
+
+    return {
+        "matched_category": matched.get("category") if matched else None,
+        "category_avg_monthly_wage": avg_monthly,
+        "flags": flags,
+    }
 
 
 TOOL_DECLARATIONS: list[dict[str, Any]] = [

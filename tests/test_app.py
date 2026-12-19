@@ -13,23 +13,44 @@ from fastapi.testclient import TestClient
 from google.api_core.exceptions import PermissionDenied
 
 import app.main as main_mod
+from app.calendar_ics import build_deadlines_ics
 from app.checker import _verify_cited_clauses
 from app.config import Settings, get_settings
+from app.doc_photo import (
+    check_doc_consistency,
+    detect_image_mime,
+    fill_letter_gaps,
+    scrub_id_numbers,
+    tick_matching_checklist,
+)
+from app.drafter import build_witness_statement_hi, generate_claim_pack
 from app.gemini_client import GeminiCallError, GeminiClient
 from app.logging_utils import log_event
 from app.pdf_verifier import verify_policy_quotes, verify_quote
 from app.rate_limit import IPRateLimiter
-from app.rules_engine import check_esi_route, compute_deadlines, list_missing_docs
+from app.rules_engine import (
+    check_esi_route,
+    check_wage_and_category,
+    compute_deadlines,
+    list_missing_docs,
+)
 from app.schemas import (
+    AuthorityReportLLM,
     CitedClause,
     ClaimPack,
+    ClaimPackLLM,
     CoverageVerdict,
+    DeadlineItem,
+    DocumentItem,
     EmployeeCategory,
+    ExtractedDocPhoto,
     IncidentIntake,
     PolicyExtraction,
     QuotedClause,
+    RuleFlag,
 )
 from app.store import CaseStore
+from app.tts import ensure_wav_bytes
 
 
 def _sample_policy_obj(unverified_count: int = 0) -> PolicyExtraction:
@@ -187,6 +208,31 @@ class RulesEngineTests(unittest.TestCase):
 
         death = list_missing_docs(severity="death", is_esic=False, on_premises=True)
         self.assertTrue(any("Death certificate" in d["doc_en"] for d in death["documents"]))
+
+    def test_wage_and_category_schedule_checks(self) -> None:
+        cats = [
+            {
+                "category": "Machine operators",
+                "count": 18,
+                "estimated_annual_wages": "54,00,000",
+                "annual_wages_amount": None,
+            }
+        ]
+        # Average monthly wage = 54,00,000 / 18 / 12 = 25,000; 1.25x = 31,250
+        ok_res = check_wage_and_category("machine operator", 31250.0, cats)
+        self.assertEqual(ok_res["category_avg_monthly_wage"], 25000.0)
+        self.assertEqual(ok_res["flags"], [])
+
+        high_res = check_wage_and_category("machine operator", 31251.0, cats)
+        self.assertEqual(len(high_res["flags"]), 1)
+        self.assertEqual(high_res["flags"][0]["code"], "WAGE_ABOVE_SCHEDULE_AVG")
+        self.assertEqual(high_res["flags"][0]["source"], "Policy schedule p.1")
+        self.assertIn("घोषित वेतन से अधिक लगता है — ब्रोकर से जांच करें", high_res["flags"][0]["message_hi"])
+
+        unmatched = check_wage_and_category("electrician", 20000.0, cats)
+        self.assertEqual(len(unmatched["flags"]), 1)
+        self.assertEqual(unmatched["flags"][0]["code"], "CATEGORY_NOT_IN_SCHEDULE")
+        self.assertEqual(unmatched["flags"][0]["source"], "Policy schedule p.1")
 
 
 class PdfVerifierTests(unittest.TestCase):
@@ -521,6 +567,375 @@ class ApiEndpointTests(unittest.TestCase):
             self.assertEqual(self.client.post(f"/api/cases/{cid}/draft").status_code, 429)
 
         self.assertEqual(self.client.delete(f"/api/cases/{cid}").status_code, 200)
+
+    def test_tts_wav_wrapper_and_audio_cache_endpoint(self) -> None:
+        raw_pcm = b"\x00\x01" * 100
+        wrapped = ensure_wav_bytes(raw_pcm, "audio/L16;rate=24000")
+        self.assertEqual(wrapped[:4], b"RIFF")
+        self.assertEqual(wrapped[8:12], b"WAVE")
+        self.assertEqual(ensure_wav_bytes(wrapped, "audio/wav"), wrapped)
+
+        cid = self.client.post("/api/cases").json()["case_id"]
+        # 400 before draft exists
+        self.assertEqual(self.client.get(f"/api/cases/{cid}/draft/audio").status_code, 400)
+
+        rec = main_mod.store.get_case(cid)
+        rec.claim_file = ClaimPack(
+            intimation_letter_en="DRAFT ONLY",
+            owner_summary_hi=["1", "2", "3", "4", "5"],
+        )
+        main_mod.store.save_case(rec)
+
+        with patch("app.main.synthesize_hindi_summary", return_value=wrapped) as mock_tts:
+            r1 = self.client.get(f"/api/cases/{cid}/draft/audio")
+            self.assertEqual(r1.status_code, 200)
+            self.assertEqual(r1.headers.get("x-audio-cache"), "MISS")
+            self.assertEqual(r1.content, wrapped)
+            self.assertEqual(mock_tts.call_count, 1)
+
+            r2 = self.client.get(f"/api/cases/{cid}/draft/audio")
+            self.assertEqual(r2.status_code, 200)
+            self.assertEqual(r2.headers.get("x-audio-cache"), "HIT")
+            self.assertEqual(r2.content, wrapped)
+            self.assertEqual(mock_tts.call_count, 1)
+
+        self.assertEqual(self.client.delete(f"/api/cases/{cid}").status_code, 200)
+        self.assertIsNone(main_mod.store.get_summary_audio(cid))
+
+    def test_deadlines_ics_and_conditional_authority_report_and_ui_strings(self) -> None:
+        cid = self.client.post("/api/cases").json()["case_id"]
+        self.assertEqual(self.client.get(f"/api/cases/{cid}/deadlines.ics").status_code, 400)
+
+        rec = main_mod.store.get_case(cid)
+        rec.policy = _sample_policy_obj()
+        rec.checks = CoverageVerdict(
+            coverage="likely_covered",
+            stop_wc_flow=False,
+            headline_hi="ok",
+            reasoning_hi="ok",
+            reasoning_en="ok",
+            deadlines=[
+                DeadlineItem(
+                    label_en="Report serious injury to Competent Authority",
+                    label_hi="सक्षम अधिकारी को सूचना",
+                    due_date="2026-12-25",
+                    days_remaining=7,
+                    urgent=True,
+                    source="Code on Social Security, 2020, s.73",
+                )
+            ],
+        )
+        main_mod.store.save_case(rec)
+
+        ics_resp = self.client.get(f"/api/cases/{cid}/deadlines.ics")
+        self.assertEqual(ics_resp.status_code, 200)
+        self.assertIn("text/calendar", ics_resp.headers.get("content-type", ""))
+        self.assertIn("BEGIN:VCALENDAR", ics_resp.text)
+        self.assertIn("DTSTART;VALUE=DATE:20261225", ics_resp.text)
+        self.assertIn("TRIGGER:-P1D", ics_resp.text)
+        self.assertIn("TRIGGER:PT0S", ics_resp.text)
+        self.assertNotIn("Suresh", ics_resp.text)
+
+        mock_gem = MagicMock()
+        mock_gem.call_structured.side_effect = [
+            ClaimPackLLM(
+                intimation_letter_en="DRAFT ONLY — REVIEW WITH YOUR INSURANCE BROKER BEFORE SENDING\n\nBody",
+                owner_summary_hi=["1", "2", "3", "4", "5"],
+            ),
+            AuthorityReportLLM(
+                report_letter_en="To,\nThe Competent Authority\n\nBody",
+                hindi_note_3lines=["नोट 1", "नोट 2", "नोट 3"],
+            ),
+        ]
+        intake = IncidentIntake(job_role="machine operator", severity="serious", expected_days_off=30)
+        verdict_with_auth = CoverageVerdict(
+            coverage="likely_covered",
+            stop_wc_flow=False,
+            headline_hi="ok",
+            reasoning_hi="ok",
+            reasoning_en="ok",
+            flags=[
+                RuleFlag(
+                    code="AUTHORITY_NOTICE_7D",
+                    severity="urgent",
+                    message_hi="7 दिन में सूचना",
+                    message_en="7 day notice",
+                    source="Code on Social Security, 2020, s.73",
+                )
+            ],
+        )
+        pack_with_auth = generate_claim_pack(
+            policy=_sample_policy_obj(),
+            intake=intake,
+            checks=verdict_with_auth,
+            case_id=cid,
+            gemini=mock_gem,
+        )
+        self.assertIsNotNone(pack_with_auth.authority_report)
+        self.assertIn("Format may differ by state; confirm with your broker.", pack_with_auth.authority_report.report_letter_en)
+        self.assertIn("DRAFT", pack_with_auth.authority_report.report_letter_en)
+        self.assertEqual(len(pack_with_auth.authority_report.hindi_note_3lines), 3)
+
+        mock_gem.call_structured.side_effect = [
+            ClaimPackLLM(
+                intimation_letter_en="DRAFT ONLY — REVIEW WITH YOUR INSURANCE BROKER BEFORE SENDING\n\nBody",
+                owner_summary_hi=["1", "2", "3", "4", "5"],
+            )
+        ]
+        verdict_no_auth = CoverageVerdict(
+            coverage="likely_covered",
+            stop_wc_flow=False,
+            headline_hi="ok",
+            reasoning_hi="ok",
+            reasoning_en="ok",
+            flags=[],
+        )
+        pack_no_auth = generate_claim_pack(
+            policy=_sample_policy_obj(),
+            intake=intake,
+            checks=verdict_no_auth,
+            case_id=cid,
+            gemini=mock_gem,
+        )
+        self.assertIsNone(pack_no_auth.authority_report)
+
+        js_text = (Path(__file__).resolve().parent.parent / "app" / "static" / "app.js").read_text(encoding="utf-8")
+        self.assertIn("📅 रिमाइंडर जोड़ें", js_text)
+        self.assertIn("deadlines.ics", js_text)
+        self.assertIn("📲 ब्रोकर को भेजें", js_text)
+        self.assertIn("https://wa.me/?text=", js_text)
+        self.assertIn("authority_report", js_text)
+        self.assertEqual(self.client.delete(f"/api/cases/{cid}").status_code, 200)
+
+    def test_doc_photo_masking_consistency_and_endpoint(self) -> None:
+        # 1. ID scrubbing
+        raw_id = ExtractedDocPhoto(
+            doc_type="worker_id_card",
+            worker_name="Suresh ID 9876 5432 1098",
+            id_last4="987654321098",
+        )
+        scrubbed = scrub_id_numbers(raw_id)
+        self.assertEqual(scrubbed.id_last4, "XXXX-1098")
+        self.assertNotIn("9876", scrubbed.worker_name or "")
+        self.assertIn("XXXX-1098", scrubbed.worker_name or "")
+
+        pan_id = ExtractedDocPhoto(
+            doc_type="worker_id_card",
+            worker_name="PAN ABCDE1234F",
+            id_last4="ABCDE1234F",
+        )
+        scrubbed_pan = scrub_id_numbers(pan_id)
+        self.assertEqual(scrubbed_pan.id_last4, "XXXX-234F")
+        self.assertNotIn("ABCDE", scrubbed_pan.worker_name or "")
+
+        # 2. Magic byte detection
+        self.assertEqual(detect_image_mime(b"\x89PNG\r\n\x1a\n" + b"\x00" * 10), "image/png")
+        self.assertEqual(detect_image_mime(b"\xff\xd8\xff\xe0" + b"\x00" * 10), "image/jpeg")
+        self.assertIsNone(detect_image_mime(b"%PDF-1.4\n..."))
+
+        # 3. Consistency mismatches (date, body part, hospital)
+        intake = IncidentIntake(
+            worker_name="Suresh",
+            accident_date="2026-12-18",
+            injury_description_en="Right hand crushed in press machine",
+            hospital_name="City Hospital",
+            severity="serious",
+        )
+        mismatched = ExtractedDocPhoto(
+            doc_type="hospital_slip",
+            hospital_name="Apollo Hospital",
+            document_date="2026-12-15",
+            injured_body_part="left leg fracture",
+        )
+        warnings = check_doc_consistency(intake, [mismatched])
+        fields = {w.field for w in warnings}
+        self.assertEqual(fields, {"date", "body_part", "hospital"})
+        self.assertTrue(
+            all("बीमा कंपनियां अलग-अलग जानकारी पर क्लेम रोकती हैं — भेजने से पहले ठीक करें" == w.message_hi for w in warnings)
+        )
+
+        # 4. Checklist tick + gap filling + endpoint (zero GCS upload!)
+        cid = self.client.post("/api/cases").json()["case_id"]
+        rec = main_mod.store.get_case(cid)
+        rec.intake = intake
+        rec.claim_file = ClaimPack(
+            intimation_letter_en="DRAFT ONLY\n\nWorker Name: [to be filled]\nHospital: [to be filled]\nContact Phone: [to be filled]",
+            owner_summary_hi=["1", "2", "3", "4", "5"],
+            document_checklist=[
+                DocumentItem(doc_en="Hospital / doctor treatment records", doc_hi="अस्पताल कागज़"),
+                DocumentItem(doc_en="Worker identity proof (Aadhaar)", doc_hi="पहचान पत्र"),
+            ],
+        )
+        main_mod.store.save_case(rec)
+
+        png_bytes = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
+        self.assertEqual(
+            self.client.post(
+                f"/api/cases/{cid}/documents/photo",
+                files={"file": ("bad.txt", b"not an image", "text/plain")},
+            ).status_code,
+            400,
+        )
+        self.assertEqual(
+            self.client.post(
+                f"/api/cases/{cid}/documents/photo",
+                files={"file": ("huge.png", b"\x89PNG\r\n\x1a\n" + b"\x00" * (8 * 1024 * 1024 + 5), "image/png")},
+            ).status_code,
+            413,
+        )
+
+        with (
+            patch("app.main._get_gemini", return_value=MagicMock()),
+            patch("app.main.analyze_document_photo", return_value=mismatched),
+            patch.object(main_mod.store, "save_policy_pdf") as mock_gcs_upload,
+        ):
+            resp = self.client.post(
+                f"/api/cases/{cid}/documents/photo",
+                files={"file": ("slip.png", png_bytes, "image/png")},
+            )
+            self.assertEqual(resp.status_code, 200)
+            mock_gcs_upload.assert_not_called()
+            body = resp.json()
+            self.assertTrue(body["claim_file"]["document_checklist"][0]["checked"])
+            self.assertFalse(body["claim_file"]["document_checklist"][1]["checked"])
+            self.assertIn("Apollo Hospital", body["claim_file"]["intimation_letter_en"])
+            self.assertIn("Contact Phone: [to be filled]", body["claim_file"]["intimation_letter_en"])
+            self.assertEqual(len(body["consistency_warnings"]), 3)
+
+        self.assertEqual(self.client.delete(f"/api/cases/{cid}").status_code, 200)
+
+    def test_witness_statement_template_prefill_and_gaps(self) -> None:
+        from app.schemas import ClaimPackLLM, CoverageVerdict, IncidentIntake, PolicyExtraction
+
+        policy = PolicyExtraction(
+            insurer_name="Sample General Insurance",
+            policy_number="WC-2026-999",
+            insured_name="Bharat Precision Works Pvt. Ltd.",
+            insured_address="Plot 42, Okhla Industrial Area, Phase II, New Delhi",
+            period_from="2026-01-01",
+            period_to="2026-12-31",
+            employees_covered=25,
+            claim_notice_days=7,
+        )
+        intake_on_site = IncidentIntake(
+            worker_name="Ramesh Kumar",
+            job_role="Machine Operator",
+            accident_date="2026-12-18",
+            accident_time="10:30 AM",
+            on_premises=True,
+            during_employment=True,
+            severity="serious",
+            hospital_name=None,
+        )
+        txt_on_site = build_witness_statement_hi(policy, intake_on_site)
+        self.assertIn("DRAFT", txt_on_site)
+        self.assertIn("गवाह का बयान", txt_on_site)
+        self.assertIn("WC-2026-999", txt_on_site)
+        self.assertIn("Ramesh Kumar (Machine Operator)", txt_on_site)
+        self.assertIn("18-12-2026", txt_on_site)
+        self.assertIn("10:30 AM", txt_on_site)
+        self.assertIn("Plot 42, Okhla Industrial Area, Phase II, New Delhi", txt_on_site)
+        self.assertIn("1. गवाह का पूरा नाम: [to be filled]", txt_on_site)
+        self.assertIn("3. घायल कर्मचारी से संबंध", txt_on_site)
+        self.assertIn("गवाह के हस्ताक्षर", txt_on_site)
+
+        # Off-site accident leaves place as [to be filled] instead of factory address
+        intake_off_site = intake_on_site.model_copy(update={"on_premises": False, "accident_time": None})
+        txt_off_site = build_witness_statement_hi(policy, intake_off_site)
+        self.assertIn("6. घटना का स्थान (Place): [to be filled]", txt_off_site)
+        self.assertIn("समय: [to be filled]", txt_off_site)
+
+        # generate_claim_pack includes witness_statement_hi without needing extra Gemini calls
+        fake_gemini = MagicMock()
+        fake_gemini.call_structured.return_value = ClaimPackLLM(
+            intimation_letter_en="DRAFT ONLY\n\nDear Sir/Madam,\nTest.",
+            owner_summary_hi=["1", "2", "3", "4", "5"],
+        )
+        pack = generate_claim_pack(
+            case_id="case-witness",
+            policy=policy,
+            intake=intake_on_site,
+            checks=CoverageVerdict(
+                coverage="likely_covered",
+                headline_hi="कवर होने की संभावना",
+                reasoning_hi="कारण",
+                reasoning_en="Reason",
+            ),
+            gemini=fake_gemini,
+            settings=get_settings(),
+        )
+        self.assertIsNotNone(pack.witness_statement_hi)
+        self.assertIn("गवाह का बयान", pack.witness_statement_hi or "")
+
+        # Verify photo hospital extraction fills hospital gap in witness_statement_hi
+        from app.schemas import ExtractedDocPhoto
+
+        filled = fill_letter_gaps(
+            txt_on_site,
+            ExtractedDocPhoto(doc_type="hospital_slip", hospital_name="AIIMS Trauma Centre"),
+            intake_on_site,
+        )
+        self.assertIn("AIIMS Trauma Centre", filled)
+
+        # Verify static UI exposes witness statement copy and print buttons
+        js_text = Path("app/static/app.js").read_text(encoding="utf-8")
+        self.assertIn("witness-statement-card", js_text)
+        self.assertIn("गवाह बयान कॉपी करें", js_text)
+        self.assertIn("गवाह बयान प्रिंट करें", js_text)
+
+    def test_security_headers_favicon_robots_and_manifest(self) -> None:
+        r_index = self.client.get("/")
+        self.assertEqual(r_index.status_code, 200)
+        self.assertEqual(r_index.headers.get("x-content-type-options"), "nosniff")
+        self.assertEqual(r_index.headers.get("x-frame-options"), "DENY")
+        self.assertEqual(r_index.headers.get("referrer-policy"), "strict-origin-when-cross-origin")
+        self.assertIn("default-src 'self'", r_index.headers.get("content-security-policy", ""))
+        self.assertIn("max-age=31536000", r_index.headers.get("strict-transport-security", ""))
+
+        r_fav = self.client.get("/favicon.ico")
+        self.assertEqual(r_fav.status_code, 200)
+        self.assertIn("svg", r_fav.headers.get("content-type", ""))
+        self.assertIn("max-age=86400", r_fav.headers.get("cache-control", ""))
+
+        r_robots = self.client.get("/robots.txt")
+        self.assertEqual(r_robots.status_code, 200)
+        self.assertIn("Allow: /", r_robots.text)
+
+        r_css = self.client.get("/static/styles.css")
+        self.assertEqual(r_css.status_code, 200)
+        self.assertIn("max-age=86400", r_css.headers.get("cache-control", ""))
+
+        r_manifest = self.client.get("/static/manifest.webmanifest")
+        self.assertEqual(r_manifest.status_code, 200)
+        manifest = json.loads(r_manifest.text)
+        self.assertEqual(manifest["name"].startswith("ClaimSaathi"), True)
+        self.assertEqual(manifest["display"], "standalone")
+
+        r_case = self.client.post("/api/cases")
+        self.assertEqual(r_case.status_code, 200)
+        self.assertEqual(r_case.headers.get("cache-control"), "no-store")
+        cid = r_case.json()["case_id"]
+        self.assertEqual(self.client.delete(f"/api/cases/{cid}").status_code, 200)
+
+    def test_i18n_a11y_and_sdlc_ui_controls(self) -> None:
+        html = Path("app/static/index.html").read_text(encoding="utf-8")
+        js = Path("app/static/app.js").read_text(encoding="utf-8")
+        for token in (
+            "lang-en",
+            "lang-hi",
+            "btn-a11y-toggle",
+            "btn-read-page",
+            "btn-contrast-toggle",
+            "confirm-delete-modal",
+            "shortcuts-modal",
+            "offline-banner",
+            'src="/static/app.js" defer',
+            "application/ld+json",
+            "manifest.webmanifest",
+        ):
+            self.assertIn(token, html)
+        for token in ("btn-download-pack", "readiness-box", "PREVIEW_SCENARIOS", "DEMO_CASES"):
+            self.assertIn(token, js)
 
 
 if __name__ == "__main__":

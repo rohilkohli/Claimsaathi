@@ -313,6 +313,10 @@
       sc_help: "Open this shortcuts guide",
       sc_esc: "Close open dialog or popover",
       sc_close: "Done",
+      mob_nav_home: "Home",
+      mob_case_btn: "Case",
+      mob_about_show: "How ClaimSaathi Works & Guardrails ▾",
+      mob_about_hide: "Hide Overview ▴",
       dr_tab_insurer: "📄 Insurer Letter",
       dr_tab_auth: "🏛 Authority Report",
       dr_tab_witness: "✍ Witness Form",
@@ -556,6 +560,10 @@
       sc_help: "शॉर्टकट सूची खोलें",
       sc_esc: "खुला डायलॉग बंद करें",
       sc_close: "बंद करें",
+      mob_nav_home: "होम",
+      mob_case_btn: "केस",
+      mob_about_show: "कैसे काम करता है व नियम ▾",
+      mob_about_hide: "विवरण छुपाएं ▴",
       dr_tab_insurer: "📄 बीमा पत्र",
       dr_tab_auth: "🏛 सक्षम अधिकारी पत्र",
       dr_tab_witness: "✍ गवाह बयान",
@@ -622,6 +630,8 @@
       nav_submit_intake: "ઘટના મોકલો",
       nav_run_checks: "તપાસ ચલાવો",
       nav_gen_draft: "ક્લેમ ફાઇલ બનાવો",
+      mob_nav_home: "હોમ",
+      mob_case_btn: "કેસ",
       lang_switched: "ભાષા ગુજરાતીમાં બદલાઈ ગઈ.",
     },
     mr: {
@@ -646,6 +656,8 @@
       nav_submit_intake: "घटना पाठवा",
       nav_run_checks: "तपासणी करा",
       nav_gen_draft: "क्लेम फाइल तयार करा",
+      mob_nav_home: "होम",
+      mob_case_btn: "केस",
       lang_switched: "भाषा मराठीत बदलली आहे.",
     },
     ta: {
@@ -670,6 +682,8 @@
       nav_submit_intake: "விபத்தைச் சமர்ப்பி",
       nav_run_checks: "சரிபார்ப்பை இயக்கு",
       nav_gen_draft: "கோப்பை உருவாக்கு",
+      mob_nav_home: "முகப்பு",
+      mob_case_btn: "வழக்கு",
       lang_switched: "மொழி தமிழுக்கு மாற்றப்பட்டது.",
     },
     pa: {
@@ -694,6 +708,8 @@
       nav_submit_intake: "ਘਟਨਾ ਭੇਜੋ",
       nav_run_checks: "ਜਾਂਚ ਚਲਾਓ",
       nav_gen_draft: "ਕਲੇਮ ਫਾਈਲ ਬਣਾਓ",
+      mob_nav_home: "ਹੋਮ",
+      mob_case_btn: "ਕੇਸ",
       lang_switched: "ਭਾਸ਼ਾ ਪੰਜਾਬੀ ਵਿੱਚ ਬਦਲੀ ਗਈ।",
     },
     bn: {
@@ -718,6 +734,8 @@
       nav_submit_intake: "ঘটনা জমা দিন",
       nav_run_checks: "যাচাই চালান",
       nav_gen_draft: "ক্লেইম ফাইল তৈরি করুন",
+      mob_nav_home: "হোম",
+      mob_case_btn: "কেস",
       lang_switched: "ভাষা বাংলায় পরিবর্তিত হয়েছে।",
     },
   };
@@ -1069,6 +1087,38 @@
       if (!done[4]) $("btn-generate-draft").classList.remove("hidden");
       else $("btn-bottom-print").classList.remove("hidden");
     }
+
+    updateMobileNav(record, done, maxUnlocked);
+  }
+
+  function updateMobileNav(record, doneMap, maxUnlocked) {
+    const done = doneMap || {
+      1: Boolean(record && record.policy),
+      2: Boolean(record && record.intake),
+      3: Boolean(record && record.checks),
+      4: Boolean(record && record.claim_file),
+    };
+    const maxStep = maxUnlocked || getUnlockedMaxStep(record);
+    document.querySelectorAll("[data-mobile-step]").forEach((btn) => {
+      const s = Number(btn.dataset.mobileStep);
+      const isCurrent = s === currentStep;
+      const isDone = s > 0 && Boolean(done[s]);
+      const isLocked = s > 1 && s > maxStep && !isDone;
+      btn.classList.toggle("active", isCurrent);
+      btn.classList.toggle("done", isDone);
+      btn.classList.toggle("locked", isLocked);
+      if (isCurrent) btn.setAttribute("aria-current", "page");
+      else btn.removeAttribute("aria-current");
+    });
+    document.querySelectorAll("[data-quick-step]").forEach((tile) => {
+      const s = Number(tile.dataset.quickStep);
+      const isDone = Boolean(done[s]);
+      const isLocked = s > 1 && s > maxStep && !isDone;
+      tile.classList.toggle("done", isDone);
+      tile.classList.toggle("locked", isLocked);
+      const st = tile.querySelector(".mob-tile-status");
+      if (st) st.textContent = isDone ? "✓" : isLocked ? "🔒" : "→";
+    });
   }
 
   function renderSummaryChips(record) {
@@ -1100,9 +1150,15 @@
 
   function renderSidebar(record) {
     const el = $("sidebar-content");
-    if (!el) return;
-    if (!record || (!record.policy && !record.intake && !record.checks)) {
-      el.innerHTML = `<p class="empty-hint">${esc(t("sidebar_empty"))}</p>`;
+    const mobBody = $("mobile-dossier-body");
+    const mobBtn = $("btn-mobile-dossier");
+    const hasData = Boolean(record && (record.policy || record.intake || record.checks));
+    if (mobBtn) mobBtn.classList.toggle("hidden", !hasData);
+    if (!el && !mobBody) return;
+    if (!hasData) {
+      const emptyHtml = `<p class="empty-hint">${esc(t("sidebar_empty"))}</p>`;
+      if (el) el.innerHTML = emptyHtml;
+      if (mobBody) mobBody.innerHTML = emptyHtml;
       return;
     }
     const blocks = [];
@@ -1141,7 +1197,9 @@
         </div>
       `);
     }
-    el.innerHTML = blocks.join("");
+    const html = blocks.join("");
+    if (el) el.innerHTML = html;
+    if (mobBody) mobBody.innerHTML = html;
   }
 
   function goToStep(step, { moveFocus = true } = {}) {
@@ -2205,6 +2263,51 @@
     };
   });
 
+  // Mobile bottom nav dock, quick launcher tiles, dossier sheet, and showcase toggle
+  const tryJumpMobileStep = (target) => {
+    if (target === 0) {
+      goToStep(0);
+      return;
+    }
+    const key = target === 1 ? "policy" : target === 2 ? "intake" : target === 3 ? "checks" : "claim_file";
+    if (target <= getUnlockedMaxStep(currentRecord) || currentRecord[key]) {
+      goToStep(target);
+    } else {
+      const hint = lang === "hi"
+        ? `कृपया पहले चरण ${getUnlockedMaxStep(currentRecord)} पूरा करें।`
+        : `Please complete Step ${getUnlockedMaxStep(currentRecord)} first.`;
+      showToast(hint);
+      announce(hint);
+    }
+  };
+  document.querySelectorAll("[data-mobile-step]").forEach((btn) => {
+    btn.onclick = () => tryJumpMobileStep(Number(btn.dataset.mobileStep));
+  });
+  document.querySelectorAll("[data-quick-step]").forEach((tile) => {
+    tile.onclick = () => tryJumpMobileStep(Number(tile.dataset.quickStep));
+  });
+
+  const mobAboutBtn = $("btn-mobile-about-toggle");
+  if (mobAboutBtn) {
+    mobAboutBtn.onclick = () => {
+      const s0 = $("step-0");
+      const open = s0?.classList.toggle("mobile-about-open") || false;
+      mobAboutBtn.setAttribute("aria-expanded", String(open));
+      const lbl = $("mob-about-toggle-label");
+      if (lbl) lbl.textContent = open ? t("mob_about_hide") : t("mob_about_show");
+    };
+  }
+
+  const mobSheet = $("mobile-dossier-sheet");
+  $("btn-mobile-dossier")?.addEventListener("click", () => {
+    if (mobSheet?.showModal) mobSheet.showModal();
+  });
+  $("btn-close-mobile-dossier")?.addEventListener("click", () => mobSheet?.close?.());
+  $("btn-mobile-sheet-delete")?.addEventListener("click", () => {
+    mobSheet?.close?.();
+    $("btn-delete-session")?.click();
+  });
+
   $("btn-nav-back").onclick = () => { if (currentStep > 0) goToStep(currentStep - 1); };
   $("btn-goto-step-2").onclick = () => goToStep(2);
   $("btn-goto-step-3").onclick = () => goToStep(3);
@@ -2523,6 +2626,7 @@
     for (let s = 0; s <= 4; s += 1) $(`step-${s}`)?.classList.add("hidden");
     $("stepper-nav")?.classList.add("hidden");
     $("bottom-bar")?.classList.add("hidden");
+    $("mobile-bottom-nav")?.classList.add("hidden");
     $("btn-top-test")?.classList.add("hidden");
     $("broker-share-view")?.classList.remove("hidden");
     $("broker-pin-form")?.addEventListener("submit", async (e) => {

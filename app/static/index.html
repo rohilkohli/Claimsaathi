@@ -110,6 +110,11 @@
             </div>
           </div>
 
+          <button id="btn-mobile-dossier" class="btn-outline mobile-only-ctrl hidden" type="button" aria-haspopup="dialog" aria-controls="mobile-dossier-sheet">
+            <span aria-hidden="true">📋</span>
+            <span data-i18n="mob_case_btn">Case</span>
+          </button>
+
           <button id="btn-top-test" class="btn-primary btn-top-cta" type="button">
             <span aria-hidden="true">▶</span>
             <span data-i18n="top_test_btn">Test Product</span>
@@ -250,6 +255,48 @@
           </div>
         </div>
 
+        <!-- Mobile-only quick app launcher (hidden on >= 768px desktop/tablet) -->
+        <div id="mobile-quick-grid" class="mobile-quick-grid mobile-only-block" aria-label="Claim workflow shortcuts">
+          <button class="mob-tile" type="button" data-quick-step="1">
+            <span class="mob-tile-top">
+              <span class="mob-tile-icon" aria-hidden="true">📄</span>
+              <span class="mob-tile-num font-mono">01</span>
+            </span>
+            <span class="mob-tile-label" data-i18n="step_1_short">Policy</span>
+            <span class="mob-tile-status" aria-hidden="true"></span>
+          </button>
+          <button class="mob-tile" type="button" data-quick-step="2">
+            <span class="mob-tile-top">
+              <span class="mob-tile-icon" aria-hidden="true">🗣</span>
+              <span class="mob-tile-num font-mono">02</span>
+            </span>
+            <span class="mob-tile-label" data-i18n="step_2_short">Incident</span>
+            <span class="mob-tile-status" aria-hidden="true"></span>
+          </button>
+          <button class="mob-tile" type="button" data-quick-step="3">
+            <span class="mob-tile-top">
+              <span class="mob-tile-icon" aria-hidden="true">⚖</span>
+              <span class="mob-tile-num font-mono">03</span>
+            </span>
+            <span class="mob-tile-label" data-i18n="step_3_short">Checks</span>
+            <span class="mob-tile-status" aria-hidden="true"></span>
+          </button>
+          <button class="mob-tile" type="button" data-quick-step="4">
+            <span class="mob-tile-top">
+              <span class="mob-tile-icon" aria-hidden="true">📁</span>
+              <span class="mob-tile-num font-mono">04</span>
+            </span>
+            <span class="mob-tile-label" data-i18n="step_4_short">Claim Pack</span>
+            <span class="mob-tile-status" aria-hidden="true"></span>
+          </button>
+        </div>
+
+        <button id="btn-mobile-about-toggle" class="btn-outline btn-full mobile-only-block mob-about-toggle" type="button" aria-expanded="false" aria-controls="mobile-about-wrap">
+          <span aria-hidden="true">ℹ</span>
+          <span id="mob-about-toggle-label" data-i18n="mob_about_show">How ClaimSaathi Works &amp; Guardrails ▾</span>
+        </button>
+
+        <div id="mobile-about-wrap" class="mobile-about-wrap">
         <section id="how-it-works" class="showcase-section reveal-on-scroll" aria-labelledby="heading-workflow">
           <div class="section-head">
             <span class="section-kicker" data-i18n="wf_kicker">Workflow</span>
@@ -422,6 +469,7 @@
             </button>
           </div>
         </section>
+        </div>
       </section>
 
       <!-- SCREEN 1: POLICY READER -->
@@ -694,6 +742,55 @@
       </div>
       <div class="modal-actions">
         <button id="btn-close-share-modal" class="btn-primary" type="button">Done</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Mobile persistent bottom app navigation dock (hidden on >= 768px) -->
+  <nav id="mobile-bottom-nav" class="mobile-bottom-nav no-print" aria-label="Mobile app navigation">
+    <button class="mob-nav-btn active" type="button" data-mobile-step="0" aria-current="page">
+      <span class="mob-nav-icon" aria-hidden="true">🏠</span>
+      <span class="mob-nav-lbl" data-i18n="mob_nav_home">Home</span>
+      <span class="mob-nav-dot" aria-hidden="true"></span>
+    </button>
+    <button class="mob-nav-btn" type="button" data-mobile-step="1">
+      <span class="mob-nav-icon" aria-hidden="true">📄</span>
+      <span class="mob-nav-lbl" data-i18n="step_1_short">Policy</span>
+      <span class="mob-nav-dot" aria-hidden="true"></span>
+    </button>
+    <button class="mob-nav-btn" type="button" data-mobile-step="2">
+      <span class="mob-nav-icon" aria-hidden="true">🗣</span>
+      <span class="mob-nav-lbl" data-i18n="step_2_short">Incident</span>
+      <span class="mob-nav-dot" aria-hidden="true"></span>
+    </button>
+    <button class="mob-nav-btn" type="button" data-mobile-step="3">
+      <span class="mob-nav-icon" aria-hidden="true">⚖</span>
+      <span class="mob-nav-lbl" data-i18n="step_3_short">Checks</span>
+      <span class="mob-nav-dot" aria-hidden="true"></span>
+    </button>
+    <button class="mob-nav-btn" type="button" data-mobile-step="4">
+      <span class="mob-nav-icon" aria-hidden="true">📁</span>
+      <span class="mob-nav-lbl" data-i18n="step_4_short">Pack</span>
+      <span class="mob-nav-dot" aria-hidden="true"></span>
+    </button>
+  </nav>
+
+  <!-- Mobile slide-up Case Dossier sheet -->
+  <dialog id="mobile-dossier-sheet" class="app-modal mobile-sheet no-print" aria-labelledby="mob-sheet-title">
+    <div class="mob-sheet-handle" aria-hidden="true"></div>
+    <div class="modal-body">
+      <div class="mob-sheet-head">
+        <h2 id="mob-sheet-title" class="modal-title" data-i18n="sidebar_title">Case Dossier</h2>
+        <button id="btn-close-mobile-dossier" class="btn-outline" type="button" aria-label="Close case dossier">✕</button>
+      </div>
+      <div id="mobile-dossier-body" class="mob-sheet-content">
+        <p class="empty-hint" data-i18n="sidebar_empty">Load a policy or start the demo to see a live structured summary here.</p>
+      </div>
+      <div class="mob-sheet-actions">
+        <button id="btn-mobile-sheet-delete" class="btn-ghost" type="button">
+          <span aria-hidden="true">🗑</span>
+          <span data-i18n="btn_delete">Delete Session</span>
+        </button>
       </div>
     </div>
   </dialog>

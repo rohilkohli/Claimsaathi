@@ -1179,6 +1179,24 @@ class ApiEndpointTests(unittest.TestCase):
         for tok in ("btn-download-pdf", "btn-share-broker", "tab-register", "SPEECH_LOCALE"):
             self.assertIn(tok, js_raw)
 
+    def test_dedicated_mobile_app_view_preserves_desktop(self) -> None:
+        html = Path("app/static/index.html").read_text(encoding="utf-8")
+        css = Path("app/static/styles.css").read_text(encoding="utf-8")
+        js = Path("app/static/app.js").read_text(encoding="utf-8")
+        for tok in (
+            "mobile-bottom-nav",
+            "mobile-dossier-sheet",
+            "mobile-quick-grid",
+            "btn-mobile-about-toggle",
+            "btn-mobile-dossier",
+            "mobile-about-wrap",
+        ):
+            self.assertIn(tok, html)
+        self.assertIn("@media (max-width: 767px)", css)
+        self.assertIn(".mobile-about-wrap {\n  display: contents;\n}", css)
+        self.assertIn("updateMobileNav", js)
+        self.assertIn("tryJumpMobileStep", js)
+
 
 if __name__ == "__main__":
     unittest.main()
